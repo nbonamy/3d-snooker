@@ -115,10 +115,10 @@ nav,
 nav {
   gap: 9px;
 }
-nav button {
+nav .glass {
   width: 43px;
   height: 43px;
-  border-radius: 50% !important;
+  border-radius: 24px;
   display: grid;
   place-items: center;
 }
@@ -145,26 +145,27 @@ button svg,
   padding: 0 24px;
   gap: 19px;
 }
-#score span {
+#score > span {
   color: #ccc4b9;
   display: flex;
   align-items: center;
   gap: 10px;
   font-weight: 650;
 }
+#score b { font-weight: inherit }
 #two {
   flex-direction: row-reverse;
 }
-#score span:before {
+#score > span:before {
   content: '';
   width: 7px;
   height: 7px;
   border-radius: 50%;
 }
-#score span.active {
+#score > span.active {
   color: var(--gold);
 }
-#score span.active:before {
+#score > span.active:before {
   background: var(--gold);
   box-shadow: 0 0 11px #ffd3879c;
 }
@@ -406,13 +407,6 @@ dialog .gold {
   h1 svg {
     width: 28px;
   }
-  nav {
-    gap: 5px;
-  }
-  nav button {
-    width: 36px;
-    height: 36px;
-  }
   #score {
     font-size: 12px;
     height: 42px;
@@ -423,7 +417,7 @@ dialog .gold {
     margin-top: 5px;
     font-size: 12px;
   }
-  #score span {
+  #score > span {
     gap: 5px;
   }
   strong {
@@ -449,7 +443,7 @@ dialog .gold {
     display: none;
   }
 }
-@media (max-width: 530px) {
+@media (max-width: 700px) {
   h1 {
     display: none;
   }
@@ -506,11 +500,12 @@ dialog .gold {
 }
 
 [hidden] { display: none !important }
-#practice {
+nav .mode {
   width: auto;
   padding: 0 15px;
   color: var(--gold);
   display: flex;
+  justify-content: center;
   gap: 8px;
 }
 #session {
@@ -537,9 +532,10 @@ dialog .gold {
   color: var(--gold);
 }
 .secondary:hover { background: #edc48718 }
-#menuPractice + .gold { margin-top: 12px }
-#library { width: min(736px,94vw) }
-#library p { margin: 18px 0 0; color: #c5bcae; font-size: 13px }
+#modes { display: flex; gap: 10px }
+#modes + .gold { margin-top: 12px }
+#library, #replays { width: min(736px,94vw) }
+#library p, #replays p { margin: 18px 0 0; color: #c5bcae; font-size: 13px }
 #choices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -567,16 +563,19 @@ dialog .gold {
 #choices b { font-size: 16px }
 #choices span { font-size: 13px; color: #e0d9ce; line-height: 1.45 }
 #choices small { margin-top: auto; padding-top: 4px; color: var(--gold) }
-@media (max-width: 930px) {
-  #practice { padding: 0; width: 40px }
-  #practice span { display: none }
+@media (max-width: 1220px) {
+  nav .mode { padding: 0; width: 43px }
+  nav .mode span { display: none }
+}
+@media (max-width: 920px) {
+  nav { gap: 5px }
+  nav .glass { width: 36px; height: 36px }
+  #score { padding: 0 12px; gap: 8px }
 }
 @media (max-width: 780px) {
-  #practice { width: 36px }
-  #score, #session { padding: 0 12px; gap: 8px }
-  #session { font-size: 12px; height: 38px }
+  #session { padding: 0 12px; gap: 8px; font-size: 12px; height: 38px }
   #session strong { font-size: 15px }
-  #library { padding: 16px }
+  #library, #replays { padding: 16px }
   #choices { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px }
   #choices button { padding: 9px; gap: 4px }
   #choices b { font-size: 14px }
@@ -584,41 +583,50 @@ dialog .gold {
   #choices svg { max-height: 78px }
 }
 @media (max-width: 450px) {
-  #library { padding: 14px }
-  #library h2 { font-size: 30px }
-  #library p { margin-top: 10px; font-size: 12px }
+  #library, #replays { padding: 14px }
+  #library h2, #replays h2 { font-size: 30px }
+  #library p, #replays p { margin-top: 10px; font-size: 12px }
   #choices svg { max-height: 65px }
-  #returnFrame { margin-top: 9px; padding: 10px }
+  #returnFrame, #exitReplay { margin-top: 9px; padding: 10px }
 }
-@media (max-width: 390px) {
-  #score { padding: 0 8px; gap: 5px }
+@media (max-width: 440px) {
+  #score b span { display: none }
+  #score { padding: 0 10px; gap: 7px }
 }
-@media (max-width: 365px) {
-  #practice { display: none }
+@media (max-width: 375px) {
+  :root { --pad: 8px }
+  #score { padding: 0 6px; gap: 4px }
+  #score strong { font-size: 15px; min-width: 17px }
+  nav { gap: 3px }
 }
 
-#classic {
+#replays:has(#historyPanel[hidden]) { width: min(610px,94vw) }
+#breaks button {
   display: flex;
+  gap: 18px;
   width: 100%;
-  justify-content: space-between;
   align-items: center;
   text-align: left;
-  padding: 14px 18px;
-  margin-top: 15px;
+  padding: 18px;
+  margin-top: 16px;
   border-radius: 12px;
   background: linear-gradient(110deg, #17392c, #1d2721);
   border: 1px solid #edc48766;
+  font-size: 13px;
+  color: #c5dace;
 }
-#classic small {
+#breaks button:hover { border-color: var(--gold) }
+#breaks svg { width: 28%; height: auto; stroke: none; filter: drop-shadow(0 3px 4px #0006) }
+#breaks small {
   display: block;
   font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 1.6px;
-  margin-bottom: 4px;
+  letter-spacing: 1.3px;
   color: var(--gold);
 }
-#classic b { font-size: 18px }
-#classic span + span, #library a, #footage, #allDrills, #retryShot { color: var(--gold) }
+#breaks b { display: block; font-size: 19px; margin: 4px 0; color: #fff7e6 }
+#breaks i { margin-left: auto; font-size: 24px; font-style: normal }
+#breaks i, #replays a, #footage, #allBreaks, #retryShot { color: var(--gold) }
 #footage { pointer-events: auto; margin-left: 4px; text-decoration: none }
 #session #nextShot, #session #prevShot {
   width: 30px;
@@ -673,15 +681,13 @@ dialog .gold {
   gap: 23px;
 }
 #reviewShot .gold { height: 42px }
-#library #historyPanel p { margin-top: 9px }
-#library:has(#routines:not([hidden])) { padding-top: 20px; padding-bottom: 20px }
+#replays #historyPanel p { margin-top: 9px }
 #library:has(#returnFrame:not([hidden])) #choices svg { max-height: 76px }
 @media (max-width: 700px) {
   #library:has(#returnFrame:not([hidden])) #choices svg { max-height: 48px }
-  #classic { padding: 12px; margin-top: 8px }
-  #classic small { font-size: 9px; letter-spacing: .9px }
-  #classic b { font-size: 14px }
-  #classic span + span { font-size: 12px; flex-shrink: 0 }
+  #breaks button { padding: 12px; gap: 10px; font-size: 12px }
+  #breaks small { font-size: 9px; letter-spacing: .5px }
+  #breaks b { font-size: 15px }
   #timeline { grid-template-columns: repeat(4,1fr); gap: 5px }
   #timeline button { font-size: 13px; padding: 8px }
   #timeline i { width: 12px; height: 12px }

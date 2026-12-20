@@ -1,4 +1,3 @@
-import { Frame } from './frame.js'
 import { ball, pockets, spots } from './physics.js'
 
 // Approximate ball centres in millimetres, reconstructed from WST's full
@@ -66,38 +65,18 @@ export const shots = rows.map(([x, z, value, pocket, time], i) => {
     zone: { x: zone.x, z: zone.z, radius: final ? 0.13 : 0.18 }, final }
 })
 
-export class Century extends Frame {
-  constructor(index) {
-    super()
-    this.index = index
-    this.shot = shots[index]
-    const { balls, target, value, zone, final } = this.shot
-    this.spec = {
-      name: 'The 1,000th century',
-      task: final ? 'Recreate the final in-off. Pot the black in gold and send the white into the marked middle pocket.'
-        : 'Pot the marked ball in the gold pocket. Finish with the white inside the ring.',
-    }
-    this.inHand = false
-    this.on = value
-    this.zone = zone
-    this.balls = structuredClone(balls)
-    this.target = this.balls[target]
-  }
+shots[26].hint = 'The left-handed red for 100'
+const last = shots.at(-1)
+last.hint = 'Final in-off · Black in gold, white in mint'
+last.task = 'Recreate the final in-off. Pot the black in gold and send the white into the marked middle pocket.'
+last.cuePocket = pockets[holes.LM]
 
-  finish({ first, pots }) {
-    const { final, pocket } = this.shot
-    const cue = this.balls[0]
-    this.played = true
-    if (first !== this.target) return first ? 'Wrong ball first' : 'No contact'
-    if (!this.target.down) return 'Missed pot'
-    if (this.target.pocket !== pocket) return 'Wrong pocket'
-    if (pots.some((b) => b !== cue && b !== this.target)) return 'Extra ball potted'
-    if (!final && cue.down) return 'White went in'
-    this.potted = true
-    const distance = Math.hypot(cue.x - this.zone.x, cue.z - this.zone.z)
-    this.matched = final ? cue.pocket === pockets[holes.LM] : distance <= this.zone.radius
-    if (final) return this.matched ? 'In-off matched · 134' : 'Black potted · Missed the in-off'
-    if (this.matched) return 'Shot matched · ' + Math.round(100 * distance) + ' cm from centre'
-    return 'Potted · ' + Math.ceil(100 * (distance - this.zone.radius)) + ' cm outside'
-  }
+export const century = {
+  key: 'snooker.century.2019',
+  title: 'O’Sullivan’s 1,000th century',
+  event: '2019 Players Championship final',
+  match: 'Ronnie O’Sullivan v Neil Robertson',
+  video: 'https://www.youtube.com/watch?v=TzASERHqG4Y',
+  milestones: [[0, 'Opening red'], [26, 'Left-handed 100'], [35, 'Final in-off']],
+  shots,
 }

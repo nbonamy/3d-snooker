@@ -30,8 +30,8 @@
       </h1>
       <div id="board">
         <div class="glass" id="score">
-          <span id="one" class="active">Player 1</span><strong id="s1">0</strong> <i></i
-          ><strong id="s2">0</strong><span id="two">Player 2</span>
+          <span id="one" class="active"><b>P<span>layer </span>1</b></span><strong id="s1">0</strong> <i></i
+          ><strong id="s2">0</strong><span id="two"><b>P<span>layer </span>2</b></span>
         </div>
         <div id="session" class="glass" hidden>
           <button id="prevShot" aria-label="Previous shot" hidden>‹</button>
@@ -49,9 +49,13 @@
         </div>
       </div>
       <nav>
-        <button class="glass" id="practice" title="Practice drills (D)" aria-label="Practice drills">
+        <button class="glass mode" id="practice" title="Practice drills (D)" aria-label="Practice drills">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
           <span>Practice</span>
+        </button>
+        <button class="glass mode" id="replay" title="Replay famous breaks (B)" aria-label="Replay famous breaks">
+          <svg viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 0 6M3 4v5h5"/><path d="M10 8.5v7l5.5-3.5Z"/></svg>
+          <span>Replay</span>
         </button>
         <button class="glass" id="camera" title="Change camera (C)" aria-label="Change camera">
           <svg viewBox="0 0 24 24">
@@ -132,33 +136,31 @@
         </dl>
         <label id="toggle"><input type="checkbox" id="guides" checked /> Aim guide</label>
       </section>
-      <button id="menuPractice" class="secondary">Practice drills</button>
+      <div id="modes">
+        <button id="menuPractice" class="secondary">Practice drills</button>
+        <button id="menuReplay" class="secondary">Replay breaks</button>
+      </div>
       <button id="restart" class="gold">New frame</button>
     </dialog>
     <dialog id="library" aria-labelledby="drillsTitle">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2 id="drillsTitle">Practice drills</h2>
-      <div id="routines">
-        <button id="classic">
-          <span><small>Famous breaks · Preston 2019</small>
-          <b>O’Sullivan’s 1,000th century</b></span>
-          <span>36 shots ›</span>
-        </button>
-        <div id="choices"></div>
-        <p>Miss a shot and the balls reset. Your frame stays on hold.</p>
-      </div>
-      <div id="historyPanel" hidden>
-        <p>Ronnie O’Sullivan v Neil Robertson · 2019 Players Championship final</p>
-        <p>Gold marks the ball and pocket. Finish with the white in the mint circle. Positions are estimated from <a href="https://www.youtube.com/watch?v=TzASERHqG4Y" target="_blank" rel="noopener noreferrer">the broadcast ↗</a>.</p>
-        <div id="milestones">
-          <button data-shot="0">Opening red</button>
-          <button data-shot="26">Left-handed 100</button>
-          <button data-shot="35">Final in-off</button>
-        </div>
-        <div id="timeline"></div>
-        <div id="historyFooter"><button id="allDrills">‹ All drills</button><span id="mastered"></span></div>
-      </div>
+      <div id="choices"></div>
+      <p>Miss a shot and the balls reset. Your frame stays on hold.</p>
       <button class="secondary" id="returnFrame" hidden>Return to frame</button>
+    </dialog>
+    <dialog id="replays" aria-labelledby="replayTitle">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="replayTitle">Replay famous breaks</h2>
+      <div id="breaks"></div>
+      <div id="historyPanel" hidden>
+        <p id="match"></p>
+        <p>Gold marks the ball and pocket. Finish with the white in the mint circle. Positions are estimated from <a id="broadcast" target="_blank" rel="noopener noreferrer">the broadcast ↗</a>.</p>
+        <div id="milestones"></div>
+        <div id="timeline"></div>
+        <div id="historyFooter"><button id="allBreaks">‹ All breaks</button><span id="mastered"></span></div>
+      </div>
+      <button class="secondary" id="exitReplay" hidden>Return to frame</button>
     </dialog>
     <dialog id="result" aria-labelledby="resultTitle">
       <h2 id="resultTitle">Drill complete</h2>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Century, shots } from '../src/century.js'
+import { Replay } from '../src/replay.js'
+import { century, shots } from '../src/century.js'
 import { attempts } from './century-shots.js'
 import { D, strike, Simulation, preview } from '../src/physics.js'
 
@@ -25,7 +26,7 @@ test('the 134 has 36 selectable positions including the left-handed red and fina
 test('every marked pot and leave is playable in the live solver', () => {
   assert.equal(attempts.length, shots.length)
   for (const [i, [steps, power, x, y]] of attempts.entries()) {
-    const game = new Century(i)
+    const game = new Replay(century, i)
     const white = game.balls[0]
     const centre = Math.atan2(game.target.x - white.x, white.z - game.target.z)
     const angle = centre + steps * 0.00012
@@ -47,7 +48,7 @@ test('every marked pot and leave is playable in the live solver', () => {
 
 test('the right red, pocket and white finish all matter, and retry resets the layout', () => {
   const tryShot = (change) => {
-    const game = new Century(0)
+    const game = new Replay(century, 0)
     const [white] = game.balls
     const sim = { first: game.target, pots: [game.target] }
     game.target.down = true
@@ -65,6 +66,6 @@ test('the right red, pocket and white finish all matter, and retry resets the la
   assert.equal(tryShot((g, sim) => sim.pots.push(g.balls[8])), 'Extra ball potted')
   assert.equal(tryShot((g, sim, white) => { white.down = true }), 'White went in')
   assert.match(tryShot((g, sim, white) => { white.z += 0.21 }), /outside/)
-  assert.equal(new Century(0).target.down, false)
-  assert.equal(new Century(0).balls[0].x, -0.758)
+  assert.equal(new Replay(century, 0).target.down, false)
+  assert.equal(new Replay(century, 0).balls[0].x, -0.758)
 })
