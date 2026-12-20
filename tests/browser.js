@@ -3,9 +3,16 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
 const url = process.env.SITE ?? 'http://127.0.0.1:4298/'
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 const errors = []
+if (process.env.BASIC)
+  await page.addInitScript(() => {
+    const get = WebGL2RenderingContext.prototype.getExtension
+    WebGL2RenderingContext.prototype.getExtension = function (name) {
+      return name === 'EXT_color_buffer_float' ? null : get.call(this, name)
+    }
+  })
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text())
@@ -19,6 +26,11 @@ try {
   await page.goto(url)
   await page.waitForSelector('#shoot:enabled')
   await page.evaluate(() => document.fonts.ready)
+  await page.waitForSelector('canvas[data-renderer]')
+  const mode = await page.getAttribute('canvas', 'data-renderer')
+  if (process.env.BASIC) assert.equal(mode, 'basic')
+  console.log('Renderer', mode)
+  await page.waitForTimeout(500)
   await shot('table')
   await page.click('#camera')
   await page.waitForTimeout(1500)
@@ -39,7 +51,22 @@ try {
   assert.equal(await page.textContent('#percent'), '70%')
   await page.click('#shoot')
   await page.waitForSelector('#shoot:disabled')
-  await page.waitForTimeout(1550)
+  const fps = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let frames = 0,
+          start
+        function count(t) {
+          start ??= t
+          if (t - start < 1550) {
+            frames++
+            requestAnimationFrame(count)
+          } else resolve(Math.round((frames * 1000) / (t - start)))
+        }
+        requestAnimationFrame(count)
+      }),
+  )
+  console.log('Break at 1280 × 800, frames/s', fps)
   await shot('impact')
   await page.waitForSelector('#shoot:enabled', { timeout: 90000 })
   await shot('scored')

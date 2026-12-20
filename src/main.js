@@ -244,8 +244,7 @@ function animate(ms) {
   now = ms / 1000
   const dt = Math.min(0.5, now - last)
   last = now
-  if (dialog.open) return
-  if (!sim && !stroke && !dirty) return
+  if (dialog.open || (!sim && !stroke && !dirty)) return view.idle(now)
   dirty = false
   state.pull = 0.023 + Number(power.value) * 0.00074
   if (stroke) {

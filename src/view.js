@@ -1,5 +1,9 @@
 import { createEngine } from '@nbonamy/3d'
+import { surfacePlan } from '@nbonamy/3d/engine/render/mapped.js'
+import { assets, atlasSize, probes, lighting, rendering, hearthIndex } from './lighting.js'
 import * as T from 'three'
+import { makeFire } from './fire.js'
+import { leatherMap } from './leather.js'
 import { buildModel, colours } from './model.js'
 import { R } from './physics.js'
 import fragment from './club.glsl?raw'
@@ -29,10 +33,16 @@ function pinnedRenderer(scene, uniforms) {
   }
 }
 export async function makeView(canvas, balls) {
-  const engine = createEngine(canvas, { mode: 'basic', rendererOptions: { antialias: true } })
+  const supportsShader = 'custom' in surfacePlan({})
+  const engine = createEngine(canvas, {
+    mode: supportsShader ? 'auto' : 'basic',
+    rendererOptions: { antialias: true },
+  })
   const cue = { x: 0, z: 0 },
     parts = balls.map((b) => ({ ...b }))
+  const fire = await makeFire()
   const uniforms = {
+    ...fire.uniforms,
     uBalls: { value: balls.map(() => new T.Vector3()) },
     uPaint: { value: balls.map((o) => new T.Vector3(...colours[o.value])) },
     uStick: { value: new T.Vector4() },
@@ -43,16 +53,43 @@ export async function makeView(canvas, balls) {
   }
   const scene = await engine.load({
     build: () => buildModel(parts, cue),
-    lighting: { background: [0.012, 0.008, 0.007] },
-    rendering: { camera: { near: 0.015, far: 24 }, materials: { shader: { fragment, uniforms } } },
+    textures: { hide: leatherMap() },
+    assets,
+    atlasSize,
+    probes,
+    lighting,
+    aperture: 0,
+    environment: { center: [0, 0.54, 0], exclude: 0.45, resolution: 128 },
+    rendering: { ...rendering, materials: { ...rendering.materials, shader: { fragment, uniforms } } },
   })
   const { camera, model } = scene
-  const render = scene.uniforms.uBalls ? scene.render : pinnedRenderer(scene, uniforms)
+  const drawScene = scene.uniforms.uBalls ? scene.render : pinnedRenderer(scene, uniforms)
+  function render(t) {
+    const flicker = fire.update(t)
+    if (scene.mode === 'hdr') {
+      for (let i = hearthIndex; i < hearthIndex + 2; i++) {
+        const color = rendering.lighting.fixtures.lights[i].color
+        scene.uniforms.fixtureColor.value[i].set(
+          color[0] * flicker,
+          color[1] * flicker,
+          color[2] * flicker,
+          0,
+        )
+      }
+    }
+    drawScene(t)
+    camera.updateProjectionMatrix()
+    if (canvas.dataset.renderer !== scene.mode) canvas.dataset.renderer = scene.mode
+  }
   function resize() {
     scene.resize(
       innerWidth,
       innerHeight,
-      Math.min(devicePixelRatio, 2, Math.sqrt(4e6 / (innerWidth * innerHeight))),
+      Math.min(
+        Math.max(devicePixelRatio, scene.mode === 'hdr' ? 1.5 : 1),
+        2,
+        Math.sqrt(4e6 / (innerWidth * innerHeight)),
+      ),
     )
   }
   resize()
@@ -64,12 +101,21 @@ export async function makeView(canvas, balls) {
     ray.setFromCamera({ x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight }, camera)
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -R), new T.Vector3())
   }
+  let lastMode
   function draw(state, t) {
     const { balls, angle, guide, mode, zoom, yaw, pitch, tip, pull } = state
     const a = balls[0],
       aspect = camera.aspect
     const dx = Math.sin(angle),
       dz = -Math.cos(angle)
+    if (mode !== lastMode) {
+      // The fixed overhead projection needs stable samples on the brass inlays.
+      // Its greater distance also allows a tighter depth range for the flush trim.
+      scene.setTemporal?.(mode !== 2)
+      camera.near = mode === 2 ? 1 : rendering.camera.near
+      scene.reset()
+      lastMode = mode
+    }
     camera.up.set(0, 1, 0)
     if (mode === 1) {
       camera.position.set(a.x - dx * 0.79, 0.28, a.z - dz * 0.79)
@@ -134,11 +180,11 @@ export async function makeView(canvas, balls) {
     uniforms.uStick.value.set(x, z, state.showCue ? -dx : 0, state.showCue ? -dz : 0)
     uniforms.uGuide.value = guide ? 1 : 0
     if (guide) {
-      uniforms.uLine.value.set(guide.x, guide.legal ? 1 : -1, guide.z)
+      uniforms.uLine.value.set(guide.x, guide.stopped ? 0 : guide.legal ? 1 : -1, guide.z)
       uniforms.uExit.value.set(guide.ex, guide.hit ? 1 : 0, guide.ez)
       uniforms.uWhite.value.set(guide.wx, 0, guide.wz)
     }
     render(t)
   }
-  return { draw, resize, ground }
+  return { draw, resize, ground, idle: render, scene }
 }

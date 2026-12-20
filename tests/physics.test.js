@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ball, strike, Simulation, rack, W, L, R, pockets } from '../src/physics.js'
+import { ball, strike, preview, Simulation, rack, W, L, R, pockets } from '../src/physics.js'
 
 function run(balls, hz = 60, time = 40) {
   const sim = new Simulation(balls)
@@ -127,4 +127,40 @@ test('a slow roll can hang just shy of the side pocket', () => {
   a.vx = a.a = 0.102
   run([a])
   assert.ok(!a.down && a.x > W - 0.02 && a.x < W - 0.008)
+})
+
+test('guide stops at the actual resting point when a side and draw shot falls short', () => {
+  const balls = rack()
+  const speed = 0.14 + 7.86 * 0.22 ** 1.5
+  const shot = (x, y) => preview({ balls, on: 1 }, -0.0492, speed, { x, y })
+  assert.equal(shot(0, 0).hit?.value, 1)
+  assert.equal(shot(0.48, 0).hit?.value, 1)
+  const guide = shot(0.45, -0.12)
+  assert.equal(guide.hit, undefined)
+  assert.ok(guide.stopped)
+  assert.deepEqual(balls, rack())
+  strike(balls[0], -0.0492, speed, 0.45, -0.12)
+  const sim = run(balls)
+  assert.equal(sim.first, undefined)
+  assert.ok(Math.hypot(guide.x - balls[0].x, guide.z - balls[0].z) < 1e-8)
+})
+
+test('preview agrees with play on first contact at varied power, tip and frame rate', () => {
+  for (const hz of [24, 60, 144])
+    for (const speed of [0.7, 1, 2.4, 8])
+      for (const [x, y] of [[-0.48, 0], [0.3, 0.28], [0.4, -0.24]]) {
+        const balls = rack()
+        const guide = preview({ balls, on: 1 }, -0.0492, speed, { x, y })
+        strike(balls[0], -0.0492, speed, x, y)
+        const sim = new Simulation(balls)
+        while (!sim.first && !sim.done) sim.advance(1 / hz)
+        assert.equal(guide.hit, sim.first)
+      }
+})
+
+test('preview follows the real pocket opening past the rectangular cushion bounds', () => {
+  const balls = [ball(0, W - 0.35, 0)]
+  const guide = preview({ balls, on: 1 }, Math.PI / 2, 1.4, { x: 0.3, y: 0 })
+  assert.ok(guide.x > W - R && guide.x < W)
+  assert.ok(!guide.hit && !guide.stopped)
 })

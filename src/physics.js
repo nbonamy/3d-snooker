@@ -111,7 +111,7 @@ function cloth(o, dt) {
   }
 }
 
-function collide(p, q, dt = 0) {
+function collide(p, q, dt, contact) {
   const dx = q.x - p.x,
     dz = q.z - p.z,
     rr = dx * dx + dz * dz
@@ -135,6 +135,10 @@ function collide(p, q, dt = 0) {
   q.z += gap * z
   const speed = u * x + v * z
   if (speed <= 0) return 0
+  if (contact) {
+    contact.x = p.x - p.vx * rewind
+    contact.z = p.z - p.vz * rewind
+  }
   const j = 0.945 * speed
   // Relative surface velocity at the contact, including vertical slip.
   const along = v * x - u * z - p.s - q.s,
@@ -221,6 +225,28 @@ function rotate(o, dt) {
 }
 
 const step = 1 / 600
+const substeps = (speed) => Math.max(1, Math.ceil((speed * step) / 0.0015))
+
+// The live shot and the guide take identical steps up to the first event.
+function travel(o, dt, emit) {
+  o.s -= clamp(o.s, -22 * R * dt, 22 * R * dt)
+  if (!o.vx && !o.vz && !o.a && !o.b) return
+  o.x += dt * o.vx
+  o.z += dt * o.vz
+  cloth(o, dt)
+  if (Math.abs(o.x) < W - R && Math.abs(o.z) < L - R) return
+  for (const p of pockets) {
+    if ((o.x - p.x) ** 2 + (o.z - p.z) ** 2 < p.r * p.r) {
+      o.down = true
+      emit?.('pot', Math.hypot(o.vx, o.vz), o, p)
+      return true
+    }
+  }
+  const impact = cushion(o)
+  if (impact > 0.01) emit?.('rail', impact, o)
+  return impact > 0
+}
+
 export class Simulation {
   constructor(balls, emit = () => {}) {
     this.balls = balls
@@ -235,7 +261,7 @@ export class Simulation {
       this.acc -= step
       let fastest = 0
       for (const o of this.balls) if (!o.down) fastest = Math.max(fastest, Math.hypot(o.vx, o.vz))
-      const n = Math.max(1, Math.ceil((fastest * step) / 0.0015))
+      const n = substeps(fastest)
       for (let i = 0; i < n; i++) this.tick(step / n)
       this.done = !this.balls.some((o) => !o.down && (o.vx || o.vz || o.a || o.b || o.s))
     }
@@ -245,23 +271,8 @@ export class Simulation {
     for (const o of balls) {
       if (o.down) continue
       rotate(o, dt)
-      o.s -= clamp(o.s, -22 * R * dt, 22 * R * dt)
-      if (!o.vx && !o.vz && !o.a && !o.b) continue
-      o.x += dt * o.vx
-      o.z += dt * o.vz
-      cloth(o, dt)
-      if (Math.abs(o.x) < W - R && Math.abs(o.z) < L - R) continue
-      for (const p of pockets) {
-        if ((o.x - p.x) ** 2 + (o.z - p.z) ** 2 < p.r * p.r) {
-          o.down = true
-          this.pots.push(o)
-          this.emit('pot', Math.hypot(o.vx, o.vz), o, p)
-          break
-        }
-      }
-      if (o.down) continue
-      const impact = cushion(o)
-      if (impact > 0.01) this.emit('rail', impact, o)
+      travel(o, dt, this.emit)
+      if (o.down) this.pots.push(o)
     }
     for (let i = 0; i < balls.length; i++) {
       const p = balls[i]
@@ -277,59 +288,34 @@ export class Simulation {
   }
 }
 
-// Aiming preview uses the same sliding law and contact impulse as play.
-// Stop at the first event. Show the tangents after slip, not a pot solver.
+// Stationary object balls need no integration. Only copy a ball when the
+// cue ball gets close enough to test the contact impulse.
 export function preview(frame, angle, speed, tip) {
   const [cue, ...objects] = frame.balls
-  const x = Math.sin(angle),
-    z = -Math.cos(angle)
-  let d = Math.max(
-      0,
-      Math.min(
-        x ? ((x > 0 ? W - R : R - W) - cue.x) / x : Infinity,
-        z ? ((z > 0 ? L - R : R - L) - cue.z) / z : Infinity,
-      ),
-    ),
-    hit
-  for (const o of objects) {
-    if (o.down) continue
-    const u = o.x - cue.x,
-      v = o.z - cue.z
-    const r = D * D - (u * z - v * x) ** 2
-    if (r <= 0 || u * x + v * z <= 0) continue
-    const len = Math.max(0, u * x + v * z - Math.sqrt(r))
-    if (len < d) {
-      hit = o
-      d = len
+  const p = ball(0, cue.x, cue.z)
+  strike(p, angle, speed, tip.x, tip.y)
+  const line = { legal: true, ex: 0, ez: 0, wx: 0, wz: 0 }
+  while (p.vx || p.vz || p.a || p.b) {
+    const n = substeps(Math.hypot(p.vx, p.vz))
+    const dt = step / n
+    for (let i = 0; i < n; i++) {
+      if (travel(p, dt)) return { ...line, x: p.x, z: p.z }
+      for (const hit of objects) {
+        if (hit.down || Math.abs(hit.x - p.x) >= D || Math.abs(hit.z - p.z) >= D) continue
+        const q = { ...hit }
+        if (!collide(p, q, dt, line)) continue
+        line.hit = hit
+        line.legal = frame.on === null ? hit.value > 1 : hit.value === frame.on
+        // Directions after slip. Keep the guides short, especially at low power.
+        const direction = (o) => Math.atan2(5 * o.vx + 2 * o.a, 5 * o.vz + 2 * o.b)
+        const len = Math.min(0.28, Math.hypot(p.vx, p.vz) * 0.21)
+        line.ex = hit.x + 0.4 * Math.sin(direction(q))
+        line.ez = hit.z + 0.4 * Math.cos(direction(q))
+        line.wx = line.x + len * Math.sin(direction(p))
+        line.wz = line.z + len * Math.cos(direction(p))
+        return line
+      }
     }
   }
-  const p = ball(0, cue.x + x * d, cue.z + z * d)
-  const legal = !hit || (frame.on === null ? hit.value > 1 : hit.value === frame.on)
-  const line = { x: p.x, z: p.z, legal, hit, ex: 0, ez: 0, wx: 0, wz: 0 }
-  if (!hit) return line
-  strike(p, angle, speed, tip.x, tip.y)
-  const q = { ...hit }
-  let travel = 0
-  while (travel < d && speed > 0.005) {
-    const t = Math.min(step, (d - travel) / speed)
-    travel += speed * t
-    cloth(p, t)
-    p.s -= clamp(p.s, -22 * R * t, 22 * R * t)
-    speed = Math.hypot(p.vx, p.vz)
-  }
-  if (speed > 0.005) {
-    p.x += x * 1e-8
-    p.z += z * 1e-8
-    collide(p, q)
-  } else {
-    q.vx = q.x - p.x
-    q.vz = q.z - p.z
-  }
-  const direction = (o) => Math.atan2(5 * o.vx + 2 * o.a, 5 * o.vz + 2 * o.b)
-  const len = Math.min(0.28, Math.hypot(p.vx, p.vz) * 0.21)
-  line.ex = q.x + 0.4 * Math.sin(direction(q))
-  line.ez = q.z + 0.4 * Math.cos(direction(q))
-  line.wx = p.x + len * Math.sin(direction(p))
-  line.wz = p.z + len * Math.cos(direction(p))
-  return line
+  return { ...line, x: p.x, z: p.z, stopped: true }
 }

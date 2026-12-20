@@ -2,7 +2,7 @@
 
 [Play a frame](https://www.bonamy.fr/3d-games/snooker/) with a friend on the same device. The game runs in a WebGL 2 browser.
 
-Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin, choose power, then press Space or **Shoot**. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
+Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin, choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
 
 Pot a red, then a colour. Colours return to their spots until the final clearance from yellow through black. The game infers the chosen colour from first contact. Scoring covers fouls, multiple reds, re-spotting and tied frames. Free balls, referee decisions on misses and replay requests are outside these local rules.
 
@@ -35,3 +35,11 @@ In another terminal, run `npx playwright install chromium --only-shell`, then `n
 - [Dr. Dave’s physical properties](https://drdavepoolinfo.com/faq/physics/physical-properties/) for typical playing ranges. Cloth speed varies in practice.
 
 The model keeps ball centres on the bed until pocket capture. It simulates angular motion, sliding, rolling, throw and cushion kicks. Elevated strokes, jumps, swerve and elastic deformation of pocket jaws are outside this model.
+
+## Room lighting
+
+The engine enables HDR shading on supported hardware. Browsers without floating-point targets use the basic renderer. The game ships the club lightmap and probe grid in `public/`.
+
+After changing the room or lights, run `npm run bake` with a C++17 compiler, then `npm run test:lighting`. This renders the same camera with and without indirect light and sconces and saves the comparison view in `.check/lighting.png`. Use `BASIC=1 npm run smoke` to exercise the fallback.
+
+The fireplace uses a 256-frame texture adapted from [Saulo Nulo’s flame footage](https://www.pexels.com/video/a-burning-fire-on-black-background-5631520/) under the [Pexels License](https://www.pexels.com/license/). Three overlapping layers play at different speeds, with their brightness driving the room lights. Run `npm run test:fire` against the preview to check animation while aiming and behind the menu.

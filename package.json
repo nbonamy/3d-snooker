@@ -7,13 +7,17 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4298 --strictPort",
     "test": "node --test tests/*.test.js",
+    "bake": "node scripts/bake.mjs",
+    "test:lighting": "node tests/lighting.js",
     "smoke": "node tests/browser.js",
-    "engine:local": "npm install --no-save @nbonamy/3d@file:../3d"
+    "engine:local": "npm install --no-save @nbonamy/3d@file:../3d",
+    "test:fire": "node tests/fire.js",
+    "test:overhead": "node tests/overhead.js"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/cormorant-garamond": "^5.3.1",
-    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#f45d579dc1263c97277158edc036954300d7dde8",
+    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#35ab57fd9a23518578c5a56f90e26b49282aef11",
     "three": "0.187.0"
   },
   "devDependencies": {

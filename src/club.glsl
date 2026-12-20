@@ -23,6 +23,10 @@ vec3 guide(vec2 p,vec3 col,float aa){
   float dist=length(p-origin);
   float mask=lineTo(origin,uLine.xz,p,.0016+aa*.35,aa);
   mask*=smoothstep(.032,.054,dist)*(.27+.6*stroke(fract(dist*20.)-.5,.29,aa*12.));
+  if(uLine.y==0.){
+    float stop=stroke(length(p-uLine.xz),.007,aa);
+    return mix(col,vec3(1.,.62,.16),max(mask,stop));
+  }
   mask=max(mask,.77*stroke(length(p-uLine.xz)-.02625,.0013+.38*aa,aa));
   if(uExit.y>0.){
     vec2 dir=normalize(uExit.xz-uLine.xz);
@@ -95,10 +99,74 @@ vec3 lacquer(vec3 p,vec3 n,vec3 eye,vec3 base,float pool){
   bounce*=.48+.52*smoothstep(-1.,-.66,n.y);
   return pool*(lit*(.74+.26*foot)+base*bounce*(1.-foot)+env*(.54+rim*1.1)+rim*.012*foot);
 }
+// Both hearths face the table. Work in metres from the centre of the fuel bed.
+uniform sampler2D uFire;
+uniform vec4 uFrames; // three flame indices and time in seconds
+uniform float uFireLight;
+
+vec3 fireFrame(float f, vec2 st){
+  vec2 tile=vec2(mod(f,16.),15.-floor(f/16.));
+  return texture(uFire,(tile+clamp(st,.007,.993))/16.).rgb;
+}
+
+// Intersect the eye ray with each burning pocket between the logs.
+// Signed width lets the left pocket curl against the others.
+vec3 flame(vec3 o,vec3 ray,float z,vec2 base,vec2 size,float frame){
+  float travel=(z-o.z)/min(ray.z,-.001);
+  vec2 st=(o.xy+ray.xy*travel-base)/size+vec2(.5,0.);
+  vec2 edge=smoothstep(vec2(0.),vec2(.08,.11),min(st,1.-st));
+  float f=floor(frame);
+  vec3 c=mix(fireFrame(f,st),fireFrame(mod(f+1.,256.),st),fract(frame));
+  c=max(c-.045,0.);
+  return c*c*vec3(5.8,3.8,1.9)*edge.x*edge.y*step(0.,travel);
+}
+
+vec3 hearth(vec3 p,vec3 eye){
+  vec3 o=vec3(p.x,p.y+.445,3.36-abs(p.z));
+  vec3 ray=vec3(-eye.x,-eye.y,eye.z*sign(p.z));
+  vec3 farFace=mix(vec3(-.51,-.30,-.15),vec3(.51,.56,.15),step(vec3(0.),ray));
+  vec3 reach=abs(farFace-o)/max(abs(ray),vec3(.00001));
+  vec3 back=o+ray*min(reach.x,min(reach.y,reach.z));
+  vec2 brick=vec2(back.x+back.z,back.y)*vec2(4.,9.);
+  brick.x+=.5*mod(floor(brick.y),2.);
+  vec2 edges=abs(fract(brick)-.5);
+  float mortar=smoothstep(.43,.5,max(edges.x,edges.y));
+  float glow=exp(-5.*back.x*back.x-8.*abs(back.y));
+  vec3 radiance=vec3(.006,.002,.001)+vec3(.44,.063,.008)*glow*
+    (.62+.45*fibre(brick*7.)-.37*mortar)*uFireLight;
+
+  radiance+=flame(o,ray,-.074,vec2(.023,-.082),vec2(.62,.67),uFrames.x);
+  radiance+=flame(o,ray, .022,vec2(-.19,-.106),vec2(-.47,.53),uFrames.y);
+  radiance+=flame(o,ray, .084,vec2(.206,-.116),vec2(.50,.48),uFrames.z);
+
+  // Sparks shed from different points on the grate and dim as they cool.
+  for(int i=0;i<6;i++){
+    float seed=float(i)*7.83;
+    float phase=uFrames.w*(.51+.16*grain(vec2(seed,1.)))+seed;
+    float age=fract(phase);
+    vec2 birth=vec2(seed,floor(phase));
+    float wind=grain(birth+3.)-.5;
+    vec2 spark=vec2(.67*(grain(birth)-.5)+age*(wind*.13+.034*sin(seed+age*7.)),
+                    -.04+age*(.42+.18*wind));
+    vec2 offset=(o.xy-spark)*vec2(405.,155.);
+    radiance+=vec3(3.2,.61,.038)*exp(-dot(offset,offset))*sin(age*3.14159);
+  }
+  return radiance;
+}
+
 bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out vec3 rgb){
   vec2 at=abs(p.xz);
   bool bed=id==2.;
   bool table=at.x<1.055&&at.y<1.95&&p.y>-.83;
+  if(id==20.||id==21.){
+#ifdef SURFACE_HDR
+    if(pass==2)return false;
+#endif
+    discard;
+  }
+#ifdef SURFACE_HDR
+  if(pass!=2)
+#endif
   if(!table && p.y>-.84 && id!=13. && dot(p.xz,cameraPosition.xz)>2.05*length(cameraPosition.xz))discard;
   vec3 ray=reflect(-eye,n);
   float pool=max(.12,1.12-.54*pow(at.x/.95,2.)-.41*pow(at.y/1.82,4.));
@@ -106,9 +174,12 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
   float grit=grain(gl_FragCoord.xy);
   if(id==9.){
     rgb=lacquer(p,n,eye,albedo,pool);
+#ifdef SURFACE_HDR
+    rgb+=albedo*indirectLight(p+n*.06,atlasUV)*.22;
+#endif
     return true;
   }
-  if(bed||id==7.){
+  if(bed||id==15.){
     float felt=grain(floor(p.xz*2100.+p.y*1900.));
     float nap=.88+.16*felt+.079*grit+.035*fibre(p.xz*21.)+.037*fibre(p.xz*5.);
     float edge=min(.889-at.x,1.7845-at.y);
@@ -125,28 +196,61 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
       tint*=1.-.83*stroke(length(vec2(p.x,spot)),.004,aa);
       ambient*=occlusion(p.xz);
     }
+#ifdef SURFACE_HDR
+    vec3 fill=indirectLight(p+n*.11,atlasUV);
+    vec3 direct=fixtureLight(p,n,eye,vec3(1.),vec3(.002),.95);
+    // Broad ceiling panels light the sloping cushion faces from above.
+    if(!bed)direct+=.36*fixtureLight(p,vec3(0,1,0),eye,vec3(1.),vec3(.002),.95);
+    rgb=tint*nap*ambient*(fill+.81*direct);
+#else
     rgb=tint*nap*pool*ambient;
+#endif
     if(bed&&uGuide>0.)rgb=guide(p.xz,rgb,aa);
     return true;
   }
-  if(id==8.){rgb=albedo*(.66+.23*sin(uv.x*190.)+.32*(1.-uv.y));return true;}
-  if(id==11.){
-    float h=uv.y*.70+.69*abs(uv.x-.5);
-    float fire=.034+fibre(uv*vec2(12.,3.)-vec2(0,time*1.5))*.6+.22*fibre(uv*21.-time);
-    if(h>fire)discard;
-    rgb=vec3(6.,1.4,.15)*(fire-h)*3.;return true;
+  if(id==8.){
+    float pleat=.74+.25*cos(uv.x*301.593);
+    float silk=pleat*(.68+.46*sin(uv.y*3.14159))*(.93+.14*grit);
+    rgb=albedo*silk;
+#ifdef SURFACE_HDR
+    // The pleats diffuse the light of the enclosed fixture.
+    vec3 power=vec3(0.);
+    for(int i=0;i<LAMP_COUNT;i++){
+      if(distance(p,lamps[i])<.22)power+=fixtureColor[i].rgb;
+    }
+    rgb*=lampColor*power/vec3(.48,.237,.088);
+#endif
+    return true;
   }
+  if(id==11.){
+    rgb=hearth(p,eye);
+#ifdef SURFACE_HDR
+    rgb*=.52;
+#endif
+    return true;
+  }
+  if(id==14.){
+    vec2 bark=uv*vec2(34.,17.);
+    float charred=fibre(bark)+.45*fibre(bark*3.3);
+    float cracks=smoothstep(.99,1.32,charred)*uFireLight;
+    rgb=vec3(.011,.005,.003)*charred+vec3(1.66,.196,.011)*(cracks+.18*pow(max(0.,n.y),5.))*(.24+.76*max(n.y,0.));
+    return true;
+  }
+#ifdef SURFACE_HDR
+  // Leave the room and rails to the engine's lightmap, probes and fixtures.
+  if(id!=12. && id!=13.)return false;
+#endif
   vec2 q=abs(n.y)>.65?p.xz:(abs(n.z)>.65?p.xy:p.zy);
   if(id==13.){
     float grainLine=sin(uv.x*91.+.38*sin(uv.y*15.));
     albedo*=(.95+.12*grit-.52*pow(abs(grainLine),19.))*(.67+.55*max(n.y,0.));
   }
-  if(id==3.){
+  if(id==7.){
     if(abs(n.y)>.65&&at.x>.84&&at.y<1.82)q=q.yx;
     float w=fibre(q*vec2(3.,68.))+.4*fibre(q*vec2(21.,375.));
     albedo*=.57+.56*w+.13*sin(q.y*660.+w*8.);
   }
-  if(id==5.)albedo*=.87+.28*grit;
+  if((id==16.||id==17.||id==19.))albedo*=.87+.28*grit;
   if(id==10.){
     vec2 cell=fract(vec2(p.x+p.z,p.x-p.z)*4.)-.5;
     float motif=stroke(length(cell),.069,.02)+stroke(abs(cell.x)+abs(cell.y)-.45,.025,.02);
@@ -163,6 +267,10 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
         albedo=vec3(.11,.15,.13)*(.86-k*.18);
     }
   }
+#ifdef SURFACE_HDR
+  rgb=albedo*indirectLight(p+n*.06,atlasUV)+fixtureLight(p,n,eye,albedo,vec3(.035),.5);
+  return true;
+#else
   vec3 light=vec3(.018,.021,.029);
   float shine=0.;
   if(table||id==13.){
@@ -175,18 +283,18 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
     light+=vec3(.42,.28,.16)*spill*smoothstep(-.05,.34,max(at.x-.97,at.y-1.83));
   }
   for(int i=0;i<3;i++){
-    vec3 source=i==0?vec3(1.55,.52,3.55):i==1?vec3(2.88,.52,1.98):vec3(0.,-.28,3.17);
+    vec3 source=i==0?vec3(1.55,.52,3.55):i==1?vec3(2.88,.52,1.98):vec3(0.,-.17,3.06);
     vec3 delta=source-vec3(at.x,p.y,at.y);
     float d2=dot(delta,delta);
     delta.xz*=sign(p.xz);
     vec3 l=normalize(delta);
-    float power=(i==2?.29+.035*sin(time*6.):.31)/(.064+d2);
-    vec3 warmth=i==2?vec3(1.,.29,.064):vec3(1.,.532,.224);
+    float power=(i==2?.40*uFireLight:.31)/(.064+d2);
+    vec3 warmth=i==2?vec3(1.,.32,.068):vec3(1.,.532,.224);
     light+=warmth*power*(.16+.84*max(dot(l,n),0.));
     shine+=power*pow(max(0.,dot(l,ray)),22.);
   }
-  if(id==4.)albedo*=.56+1.45*abs(ray.y)+.29*sin(ray.x*15.);
-  rgb=albedo*light+vec3(1.,.75,.41)*shine*(id==4.?1.:id==3.?.32:id==5.?.16:.015);
+  if(id==3.)albedo*=.56+1.45*abs(ray.y)+.29*sin(ray.x*15.);
+  rgb=albedo*light+vec3(1.,.75,.41)*shine*(id==3.?1.:id==7.?.32:(id==16.||id==17.||id==19.)?.16:.015);
   if(!table&&id!=13.){
     float floorShade=smoothstep(.02,.46,min(2.33-at.x,2.95-at.y));
     rgb*=.42+.4*floorShade;
@@ -201,4 +309,5 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
     }
   }
   return true;
+#endif
 }
