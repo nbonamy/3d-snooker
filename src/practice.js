@@ -1,5 +1,8 @@
+import { shots } from './century.js'
+import { names } from './frame.js'
 import { Drill, drills } from './drills.js'
 
+export const ballColours = ['', '#ff1421', '#ffca14', '#02a658', '#ad5d27', '#175cfa', '#ff80af', '#111']
 const $ = (id) => document.getElementById(id)
 const key = (spec) => 'snooker.best.' + spec.id
 const records = new Map()
@@ -39,6 +42,7 @@ function diagram(game) {
 }
 
 export function showLibrary(active, start) {
+  shotPicker(false)
   $('returnFrame').hidden = !active
   $('choices').replaceChildren(...drills.map((spec) => {
     const button = document.createElement('button')
@@ -55,4 +59,37 @@ export function showLibrary(active, start) {
     return button
   }))
   $('library').showModal()
+}
+
+const historyKey = 'snooker.century.2019'
+let results = ''
+try { results = localStorage.getItem(historyKey) || '' } catch { /* Session only. */ }
+
+export function rememberShot(game) {
+  const rank = game.matched ? 2 : game.potted ? 1 : 0
+  if (rank <= Number(results[game.index] || 0)) return
+  const list = results.padEnd(shots.length, '0').split('')
+  list[game.index] = String(rank)
+  results = list.join('')
+  try { localStorage.setItem(historyKey, results) } catch { /* Session only. */ }
+}
+
+export function shotPicker(open, current) {
+  $('routines').hidden = open
+  $('historyPanel').hidden = !open
+  $('drillsTitle').textContent = open ? 'The 1,000th century' : 'Practice drills'
+  $('library').scrollTop = 0
+  if (!open) return
+  $('mastered').textContent = [...results].filter(r => r === '2').length + ' of ' + shots.length + ' matched'
+  $('timeline').replaceChildren(...shots.map(({ value, before, score }, i) => {
+    const button = document.createElement('button')
+    button.dataset.shot = i
+    button.style.setProperty('--ball', ballColours[value])
+    const result = results[i] === '2' ? 'Matched' : results[i] === '1' ? 'Potted' : ''
+    const label = 'Shot ' + (i+1) + ' · ' + names[value] + ' · ' + before + ' → ' + score
+    button.title = button.ariaLabel = result ? label + ' · ' + result : label
+    button.classList.toggle('selected', current === i)
+    button.innerHTML = '<i></i>' + (i+1) + '<small>' + (result === 'Matched' ? '✓' : result ? '●' : '') + '</small>'
+    return button
+  }))
 }

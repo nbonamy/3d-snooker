@@ -46,6 +46,7 @@ export async function makeView(canvas, balls) {
     uBalls: { value: balls.map(() => new T.Vector3()) },
     uPaint: { value: balls.map((o) => new T.Vector3(...colours[o.value])) },
     uStick: { value: new T.Vector4() },
+    uMark: { value: new T.Vector4() },
     uZone: { value: new T.Vector3() },
     uGuide: { value: 1 },
     uLine: { value: new T.Vector3() },
@@ -179,7 +180,11 @@ export async function makeView(canvas, balls) {
     matrix.makeRotationFromEuler(new T.Euler(-0.085, -angle, 0, 'YXZ')).setPosition(x, y, z)
     model.updateTransform(cue, matrix)
     uniforms.uStick.value.set(x, z, state.showCue ? -dx : 0, state.showCue ? -dz : 0)
-    const zone = state.zone
+    const { zone, shot } = state
+    if (shot) {
+      const target = shot.balls[shot.target]
+      uniforms.uMark.value.set(target.x, target.z, shot.pocket.x, shot.pocket.z)
+    } else uniforms.uMark.value.set(0, 0, 0, 0)
     uniforms.uZone.value.set(zone?.x ?? 0, zone?.z ?? 0, zone?.radius ?? 0)
     uniforms.uGuide.value = guide ? 1 : 0
     if (guide) {

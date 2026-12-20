@@ -543,7 +543,7 @@ dialog .gold {
 #choices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin-top: 20px;
+  margin-top: 12px;
   gap: 12px;
 }
 #choices button {
@@ -595,4 +595,99 @@ dialog .gold {
 }
 @media (max-width: 365px) {
   #practice { display: none }
+}
+
+#classic {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 14px 18px;
+  margin-top: 15px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #17392c, #1d2721);
+  border: 1px solid #edc48766;
+}
+#classic small {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  margin-bottom: 4px;
+  color: var(--gold);
+}
+#classic b { font-size: 18px }
+#classic span + span, #library a, #footage, #allDrills, #retryShot { color: var(--gold) }
+#footage { pointer-events: auto; margin-left: 4px; text-decoration: none }
+#session #nextShot, #session #prevShot {
+  width: 30px;
+  font-size: 24px;
+  line-height: 1;
+  padding-bottom: 4px;
+}
+#milestones, #historyFooter, #reviewShot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#milestones { margin: 18px 0 }
+#milestones button {
+  flex: 1;
+  border-radius: 8px;
+  padding: 9px;
+  background: #e8ba6e19;
+  color: var(--gold);
+  border: 1px solid #edc48740;
+}
+#historyFooter { margin-top: 18px; justify-content: space-between }
+#timeline { display: grid; grid-template-columns: repeat(6,1fr); gap: 7px }
+#timeline button {
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  background: #ffffff0b;
+  border: 1px solid #f6dbac1a;
+}
+#timeline button:hover, #timeline .selected { border-color: var(--gold); background: #e8ba6e18 }
+#timeline small { width: 12px; color: #87ffc9 }
+#timeline i {
+  width: 16px;
+  height: 16px;
+  background: radial-gradient(circle at 36% 20%, #fff, transparent 26%),
+    radial-gradient(circle at 55% 18%, transparent 30%, #0009), var(--ball);
+  border-radius: 100%;
+  box-shadow: 0 2px 3px #000a, 0 0 0 1px #fff3;
+}
+#reviewShot {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 12px 10px 24px;
+  white-space: nowrap;
+  gap: 23px;
+}
+#reviewShot .gold { height: 42px }
+#library #historyPanel p { margin-top: 9px }
+#library:has(#routines:not([hidden])) { padding-top: 20px; padding-bottom: 20px }
+#library:has(#returnFrame:not([hidden])) #choices svg { max-height: 76px }
+@media (max-width: 700px) {
+  #library:has(#returnFrame:not([hidden])) #choices svg { max-height: 48px }
+  #classic { padding: 12px; margin-top: 8px }
+  #classic small { font-size: 9px; letter-spacing: .9px }
+  #classic b { font-size: 14px }
+  #classic span + span { font-size: 12px; flex-shrink: 0 }
+  #timeline { grid-template-columns: repeat(4,1fr); gap: 5px }
+  #timeline button { font-size: 13px; padding: 8px }
+  #timeline i { width: 12px; height: 12px }
+  #milestones { gap: 5px; margin: 12px 0 }
+  #milestones button { font-size: 12px; padding: 6px }
+  #reviewShot { width: min(94vw, 350px); flex-wrap: wrap; justify-content: center; padding: 12px; gap: 10px 30px; bottom: 6px }
+  #reviewShot b { font-size: 13px; text-align: center; width: 100% }
+  #session #nextShot, #session #prevShot { width: 22px }
 }

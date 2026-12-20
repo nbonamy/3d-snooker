@@ -34,7 +34,9 @@
           ><strong id="s2">0</strong><span id="two">Player 2</span>
         </div>
         <div id="session" class="glass" hidden>
+          <button id="prevShot" aria-label="Previous shot" hidden>‹</button>
           <button id="choose" title="Choose a drill"><span id="drillName"></span> ▾</button>
+          <button id="nextShot" aria-label="Next shot" hidden>›</button>
           <strong id="progress"></strong>
           <button id="retry" title="Restart drill" aria-label="Restart drill">
             <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.4 7M4 4v6h6" /></svg>
@@ -43,6 +45,7 @@
         <div id="visit">
           <i id="ball"></i><b id="target">Red</b><i class="sep"></i><span id="metric">Break</span> <b id="run">0</b>
           <span id="best" hidden></span>
+          <a id="footage" target="_blank" rel="noopener noreferrer" hidden>Watch ↗</a>
         </div>
       </div>
       <nav>
@@ -98,6 +101,11 @@
         </button>
       </div>
     </footer>
+    <div id="reviewShot" class="glass" hidden>
+      <b id="verdict" role="status"></b>
+      <button id="retryShot">Retry</button>
+      <button id="advanceShot" class="gold">Next shot</button>
+    </div>
     <dialog id="settings">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2>Game menu</h2>
@@ -130,8 +138,26 @@
     <dialog id="library" aria-labelledby="drillsTitle">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2 id="drillsTitle">Practice drills</h2>
-      <div id="choices"></div>
-      <p>Miss a shot and the balls reset. Your frame stays on hold.</p>
+      <div id="routines">
+        <button id="classic">
+          <span><small>Famous breaks · Preston 2019</small>
+          <b>O’Sullivan’s 1,000th century</b></span>
+          <span>36 shots ›</span>
+        </button>
+        <div id="choices"></div>
+        <p>Miss a shot and the balls reset. Your frame stays on hold.</p>
+      </div>
+      <div id="historyPanel" hidden>
+        <p>Ronnie O’Sullivan v Neil Robertson · 2019 Players Championship final</p>
+        <p>Gold marks the ball and pocket. Finish with the white in the mint circle. Positions are estimated from <a href="https://www.youtube.com/watch?v=TzASERHqG4Y" target="_blank" rel="noopener noreferrer">the broadcast ↗</a>.</p>
+        <div id="milestones">
+          <button data-shot="0">Opening red</button>
+          <button data-shot="26">Left-handed 100</button>
+          <button data-shot="35">Final in-off</button>
+        </div>
+        <div id="timeline"></div>
+        <div id="historyFooter"><button id="allDrills">‹ All drills</button><span id="mastered"></span></div>
+      </div>
       <button class="secondary" id="returnFrame" hidden>Return to frame</button>
     </dialog>
     <dialog id="result" aria-labelledby="resultTitle">

@@ -14,6 +14,12 @@ A miss restores the balls for another try and ends your streak or break. Best sc
 
 The layouts adapt [Cuestars potting and clearance challenges](https://www.cuestars.co.uk/bronze-practice-challenge/), [blue potting angles](https://www.cuestarsacademy.co.uk/level-five-bronze-routines/), [line-ups](https://www.cuestarsacademy.co.uk/line-up-routines/) and [Barry Stark’s T practice](https://www.youtube.com/watch?v=oU3-Cl-N59I).
 
+### O’Sullivan’s 1,000th century
+
+Under **Practice**, choose any of the 36 shots from the 2019 Players Championship final. Gold marks the ball and pocket. Finish with the centre of the white inside the mint circle, within 18 cm of the next shot’s starting point. On the final black, recreate the in-off that ended the break at 134.
+
+**Watch** opens the corresponding moment in [World Snooker Tour’s broadcast](https://www.youtube.com/watch?v=TzASERHqG4Y). The layouts are estimates from that footage. Each shot starts from its reconstructed position. Use **[** and **]** to change shots or **R** after a shot to retry with the same aim, spin and power. The picker saves your best result for each shot in this browser.
+
 ## Run locally
 
 Use Node.js 22.12 or newer.
@@ -33,7 +39,7 @@ npm run build
 npm run preview
 ```
 
-In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:practice` for drills and `npm run test:overhead` for line stability.
+In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:practice` for drills, `npm run test:century` for the historic break and `npm run test:overhead` for line stability.
 
 ## Physics references
 

@@ -1,5 +1,5 @@
 uniform vec3 uBalls[22],uPaint[22];
-uniform vec4 uStick;
+uniform vec4 uStick,uMark;
 uniform vec3 uZone,uLine,uExit,uWhite;
 uniform float uGuide;
 float grain(vec2 p){
@@ -172,8 +172,22 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
   float pool=max(.12,1.12-.54*pow(at.x/.95,2.)-.41*pow(at.y/1.82,4.));
   float aa=clamp(length(fwidth(p.xz))*.45,.00015,.018);
   float grit=grain(gl_FragCoord.xy);
+  bool marked=uMark.z!=0.;
+  bool aiming=marked && dot(uStick.zw,uStick.zw)>.5;
+  vec3 gold=vec3(1.7,.91,.16);
+  vec3 mint=vec3(.23,1.42,.95);
+  if(marked && id==16. && uZone.x>.889 && distance(p.xz,uZone.xy)<.115){
+    rgb=mint*(.38+.53*max(0.,n.y));
+    return true;
+  }
+  if(marked && id==16. && distance(p.xz,uMark.zw)<.115){
+    rgb=gold*(.38+.53*max(0.,n.y));
+    return true;
+  }
   if(id==9.){
     rgb=lacquer(p,n,eye,albedo,pool);
+    if(aiming && length(p-n*.02625-vec3(uMark.x,.02625,uMark.y))<.004)
+      rgb+=gold*.95*pow(1.-abs(dot(eye,n)),2.);
 #ifdef SURFACE_HDR
     rgb+=albedo*indirectLight(p+n*.06,atlasUV)*.22;
 #endif
@@ -208,9 +222,16 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
     if(bed&&uZone.z>0.){
       float d=distance(p.xz,uZone.xy);
       float rim=stroke(d-uZone.z,.0025,aa);
-      rgb=mix(rgb,vec3(1.,.61,.12),.86*rim+.09*(1.-smoothstep(uZone.z-aa,uZone.z+aa,d)));
+      if(marked)rim=max(rim,1.-smoothstep(.006-aa,.006+aa,d));
+      vec3 tintZone=marked?mint:vec3(1.,.61,.12);
+      rgb=mix(rgb,tintZone,.86*rim+.09*(1.-smoothstep(uZone.z-aa,uZone.z+aa,d)));
     }
     if(bed&&uGuide>0.)rgb=guide(p.xz,rgb,aa);
+    if(bed&&marked){
+      float ring=aiming?stroke(distance(p.xz,uMark.xy)-.036,.003,aa):0.;
+      float pocket=stroke(distance(p.xz,uMark.zw)-.092,.004,aa);
+      rgb=mix(rgb,gold,max(ring,pocket));
+    }
     return true;
   }
   if(id==8.){

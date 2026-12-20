@@ -2,7 +2,8 @@ import { makeView } from './view.js'
 import { Simulation, preview, strike, R } from './physics.js'
 import { Frame, names } from './frame.js'
 import { Drill } from './drills.js'
-import { recordBreak, showLibrary } from './practice.js'
+import { Century, shots } from './century.js'
+import { recordBreak, showLibrary, shotPicker, rememberShot, ballColours } from './practice.js'
 import { sound, unlock } from './audio.js'
 
 const $ = (id) => document.getElementById(id)
@@ -25,7 +26,7 @@ let sim,
   previousMode
 const power = $('power')
 const speed = () => 0.14 + 7.86 * (power.value / 100) ** 1.5
-const ready = () => !sim && !stroke && frame.winner === null && !frame.complete && !modalOpen()
+const ready = () => !sim && !stroke && frame.winner === null && !frame.complete && !frame.played && !modalOpen()
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 function toast(message, ms = 2200) {
   clearTimeout(timeout)
@@ -35,14 +36,19 @@ function toast(message, ms = 2200) {
 }
 function update() {
   dirty = true
-  const practice = frame instanceof Drill
+  const practice = !!frame.spec
   $('score').hidden = practice
-  $('session').hidden = $('best').hidden = !practice
+  $('session').hidden = !practice
+  $('best').hidden = !practice || !!frame.shot
+  $('prevShot').hidden = $('nextShot').hidden = $('footage').hidden = !frame.shot
+  $('progress').hidden = $('retry').hidden = !!frame.shot
+  $('reviewShot').hidden = !frame.played
+  document.querySelector('footer').hidden = !!frame.played
   $('practice').hidden = practice
   $('practice').disabled = $('menuPractice').disabled = $('choose').disabled = !!(sim || stroke)
   $('retry').disabled = !!(sim || stroke)
   $('metric').textContent = frame.spec?.reps ? 'Streak' : 'Break'
-  if (practice) {
+  if (frame instanceof Drill) {
     $('drillName').textContent = frame.spec.name
     $('progress').textContent = frame.progress + ' / ' + frame.goal
     $('best').textContent = 'Best ' + frame.best
@@ -53,14 +59,21 @@ function update() {
   $('two').classList.toggle('active', frame.player === 1)
   $('run').textContent = frame.run
   $('target').textContent = names[frame.on] ?? 'Colour'
-  $('ball').style.setProperty(
-    '--ball',
-    ['', '#ff1421', '#ffca14', '#02a658', '#ad5d27', '#175cfa', '#ff80af', '#111'][frame.on] ??
-      'linear-gradient(120deg,#fbd340,#199950,#3976ef,#ff64ae)',
-  )
+  $('ball').style.setProperty('--ball', ballColours[frame.on] ?? 'linear-gradient(120deg,#fbd340,#199950,#3976ef,#ff64ae)')
+  if (frame.shot) {
+    const { index, shot } = frame
+    $('drillName').textContent = 'Shot ' + (index + 1) + ' / ' + shots.length
+    $('prevShot').disabled = !!(sim || stroke || index === 0)
+    $('nextShot').disabled = !!(sim || stroke || shot.final)
+    $('choose').title = 'Choose a shot'
+    $('metric').textContent = shot.before + ' →'
+    $('run').textContent = shot.score
+    $('footage').href = 'https://www.youtube.com/watch?v=TzASERHqG4Y&t=' + (shot.time - 4) + 's'
+    $('advanceShot').textContent = shot.final ? 'All shots' : 'Next shot'
+  } else $('choose').title = 'Choose a drill'
   $('percent').textContent = power.value + '%'
   power.style.setProperty('--progress', power.value + '%')
-  $('shoot').disabled = power.disabled = !!(sim || stroke || frame.complete || frame.winner !== null)
+  $('shoot').disabled = power.disabled = !!(sim || stroke || frame.complete || frame.played || frame.winner !== null)
   const { x, y } = state.tip
   const dot = $('tip').firstElementChild
   dot.style.left = 50 + x * 78 + '%'
@@ -137,6 +150,12 @@ function finish() {
   const result = frame.finish(sim)
   sim = null
   state.mode = previousMode
+  if (frame.shot) {
+    rememberShot(frame)
+    $('verdict').textContent = result
+    update()
+    return
+  }
   if (frame instanceof Drill) {
     recordBreak(frame)
     if (frame.retry) {
@@ -201,6 +220,41 @@ $('sound').onclick = () => {
   $('sound').title = muted ? 'Enable sound (M)' : 'Mute sound (M)'
   $('sound').setAttribute('aria-label', $('sound').title)
 }
+function openShot(index, retry = false) {
+  if (sim || stroke || !shots[index]) return
+  $('library').close()
+  const keepCamera = !!frame.shot
+  if (!saved) saved = { frame, state: { ...state }, power: power.value }
+  frame = new Century(index)
+  drag = null
+  if (!keepCamera) Object.assign(state, { mode: 2, zoom: 1, yaw: 0, pitch: 0 })
+  if (!retry) {
+    const [white] = frame.balls
+    aim(Math.atan2(frame.target.x - white.x, white.z - frame.target.z))
+    power.value = 42
+    centre()
+  }
+  let hint = 'Pot in gold · Leave the white in mint'
+  if (index === 26) hint = 'The left-handed red for 100'
+  if (frame.shot.final) hint = 'Final in-off · Black in gold, white in mint'
+  toast(retry ? '' : hint)
+  update()
+}
+function chooseShot() {
+  library()
+  shotPicker(true, frame.index)
+}
+$('classic').onclick = () => shotPicker(true, frame.index)
+$('allDrills').onclick = () => shotPicker(false)
+$('historyPanel').onclick = e => {
+  const button = e.target.closest('[data-shot]')
+  if (button) openShot(Number(button.dataset.shot))
+}
+$('prevShot').onclick = () => openShot(frame.index - 1)
+$('nextShot').onclick = () => openShot(frame.index + 1)
+$('retryShot').onclick = () => openShot(frame.index, true)
+$('advanceShot').onclick = () => frame.shot.final ? chooseShot() : openShot(frame.index + 1)
+$('choose').onclick = () => frame.shot ? chooseShot() : library()
 function drillAim() {
   if (frame.spec.id === 'long') aim(0)
   else aimAtTarget()
@@ -236,7 +290,7 @@ $('result').oncancel = (e) => {
   e.preventDefault()
   library()
 }
-$('practice').onclick = $('choose').onclick = $('menuPractice').onclick = $('more').onclick = library
+$('practice').onclick = $('menuPractice').onclick = $('more').onclick = library
 $('again').onclick = $('retry').onclick = () => {
   $('result').close()
   startDrill(new Drill(frame.spec, frame.best))
@@ -310,6 +364,11 @@ window.onkeydown = (e) => {
   const key = e.key.toLowerCase()
   if (key === 'escape') return $('menu').click()
   if (key === 'm' && !e.repeat) return $('sound').click()
+  if (frame.shot && !sim && !stroke) {
+    if (key === '[') return openShot(frame.index - 1)
+    if (key === ']') return openShot(frame.index + 1)
+    if (frame.played && key === 'r') return openShot(frame.index, true)
+  }
   if (!ready()) return
   if (key === 'd' && !e.repeat) return library()
   if (key === 'c' && !e.repeat) return $('camera').click()
@@ -351,9 +410,11 @@ function animate(ms) {
     sim.advance(dt)
     if (sim.done && sim.pots.every((b) => now - b.fall > 0.24)) finish()
   }
-  state.showCue = !sim && frame.winner === null && !frame.complete
+  state.showCue = !sim && frame.winner === null && !frame.complete && !frame.played
   state.guide =
     state.showCue && !stroke && $('guides').checked ? preview(frame, state.angle, speed(), state.tip) : null
+  if (frame.shot && state.guide?.hit) state.guide.legal = state.guide.hit === frame.target
+  state.shot = frame.shot
   state.zone = frame.zone
   state.balls = frame.balls
   view.draw(state, now)
