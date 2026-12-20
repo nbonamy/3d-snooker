@@ -12,7 +12,8 @@
     "smoke": "node tests/browser.js",
     "engine:local": "npm install --no-save @nbonamy/3d@file:../3d",
     "test:fire": "node tests/fire.js",
-    "test:overhead": "node tests/overhead.js"
+    "test:overhead": "node tests/overhead.js",
+    "test:practice": "node tests/practice.js"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

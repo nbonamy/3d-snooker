@@ -6,6 +6,14 @@ Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustment
 
 Pot a red, then a colour. Colours return to their spots until the final clearance from yellow through black. The game infers the chosen colour from first contact. Scoring covers fouls, multiple reds, re-spotting and tied frames. Free balls, referee decisions on misses and replay requests are outside these local rules.
 
+## Practice drills
+
+Choose **Practice** or press **D** to pause the frame. Start with Long reds, Blue cuts or Stop shots to practise individual pots. In Stop shots, finish with the centre of the white inside the gold ring. Try The colours, Line-up or T challenge to build a break.
+
+A miss restores the balls for another try and ends your streak or break. Best scores are saved in this browser. Use the drill name to switch routines or the game menu to return to the frame.
+
+The layouts adapt [Cuestars potting and clearance challenges](https://www.cuestars.co.uk/bronze-practice-challenge/), [blue potting angles](https://www.cuestarsacademy.co.uk/level-five-bronze-routines/), [line-ups](https://www.cuestarsacademy.co.uk/line-up-routines/) and [Barry Stark’s T practice](https://www.youtube.com/watch?v=oU3-Cl-N59I).
+
 ## Run locally
 
 Use Node.js 22.12 or newer.
@@ -25,7 +33,7 @@ npm run build
 npm run preview
 ```
 
-In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`.
+In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:practice` for drills and `npm run test:overhead` for line stability.
 
 ## Physics references
 

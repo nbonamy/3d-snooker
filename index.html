@@ -33,11 +33,23 @@
           <span id="one" class="active">Player 1</span><strong id="s1">0</strong> <i></i
           ><strong id="s2">0</strong><span id="two">Player 2</span>
         </div>
+        <div id="session" class="glass" hidden>
+          <button id="choose" title="Choose a drill"><span id="drillName"></span> ▾</button>
+          <strong id="progress"></strong>
+          <button id="retry" title="Restart drill" aria-label="Restart drill">
+            <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.4 7M4 4v6h6" /></svg>
+          </button>
+        </div>
         <div id="visit">
-          <i id="ball"></i><b id="target">Red</b><i class="sep"></i>Break <b id="run">0</b>
+          <i id="ball"></i><b id="target">Red</b><i class="sep"></i><span id="metric">Break</span> <b id="run">0</b>
+          <span id="best" hidden></span>
         </div>
       </div>
       <nav>
+        <button class="glass" id="practice" title="Practice drills (D)" aria-label="Practice drills">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+          <span>Practice</span>
+        </button>
         <button class="glass" id="camera" title="Change camera (C)" aria-label="Change camera">
           <svg viewBox="0 0 24 24">
             <path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1v-11q0-1 1-1Z" />
@@ -86,11 +98,11 @@
         </button>
       </div>
     </footer>
-    <dialog>
+    <dialog id="settings">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2>Game menu</h2>
       <section>
-        <p>
+        <p id="rules">
           Play a local two-player frame. Pot a red, then a colour. After the last colour is re-spotted,
           clear yellow through black.
         </p>
@@ -112,7 +124,22 @@
         </dl>
         <label id="toggle"><input type="checkbox" id="guides" checked /> Aim guide</label>
       </section>
+      <button id="menuPractice" class="secondary">Practice drills</button>
       <button id="restart" class="gold">New frame</button>
+    </dialog>
+    <dialog id="library" aria-labelledby="drillsTitle">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="drillsTitle">Practice drills</h2>
+      <div id="choices"></div>
+      <p>Miss a shot and the balls reset. Your frame stays on hold.</p>
+      <button class="secondary" id="returnFrame" hidden>Return to frame</button>
+    </dialog>
+    <dialog id="result" aria-labelledby="resultTitle">
+      <h2 id="resultTitle">Drill complete</h2>
+      <p id="summary"></p>
+      <button class="gold" id="again">Play again</button>
+      <button class="secondary" id="more">Choose a drill</button>
+      <button class="secondary" id="leave">Return to frame</button>
     </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>

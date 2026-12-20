@@ -330,6 +330,9 @@ kbd {
   position: fixed;
   left: 50%;
   top: 16%;
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
   transform: translateX(-50%);
   padding: 8px 18px;
   font-size: 14px;
@@ -337,7 +340,6 @@ kbd {
   border-radius: 24px;
   pointer-events: none;
   transition: opacity 0.2s;
-  white-space: nowrap;
 }
 dialog {
   color: inherit;
@@ -501,4 +503,96 @@ dialog .gold {
     width: 40px;
     height: 40px;
   }
+}
+
+[hidden] { display: none !important }
+#practice {
+  width: auto;
+  padding: 0 15px;
+  color: var(--gold);
+  display: flex;
+  gap: 8px;
+}
+#session {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 19px;
+  height: 50px;
+  border-radius: 30px;
+  pointer-events: auto;
+}
+#choose, #retry { color: var(--gold); height: 100% }
+#retry { display: grid; place-items: center }
+#session strong { font-size: 19px }
+#best { color: var(--gold) }
+.secondary {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px;
+  border-radius: 10px;
+  border: 1px solid #edc48745;
+  background: #edc48709;
+  color: var(--gold);
+}
+.secondary:hover { background: #edc48718 }
+#menuPractice + .gold { margin-top: 12px }
+#library { width: min(736px,94vw) }
+#library p { margin: 18px 0 0; color: #c5bcae; font-size: 13px }
+#choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 20px;
+  gap: 12px;
+}
+#choices button {
+  border-radius: 14px;
+  padding: 14px;
+  text-align: left;
+  background: linear-gradient(155deg,#302b23,#201e19);
+  border: 1px solid #eed39b24;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#choices button:hover { border-color: var(--gold) }
+#choices svg {
+  width: 100%;
+  height: auto;
+  stroke: none;
+  margin-bottom: 5px;
+  filter: drop-shadow(0 3px 4px #0006);
+}
+#choices b { font-size: 16px }
+#choices span { font-size: 13px; color: #e0d9ce; line-height: 1.45 }
+#choices small { margin-top: auto; padding-top: 4px; color: var(--gold) }
+@media (max-width: 930px) {
+  #practice { padding: 0; width: 40px }
+  #practice span { display: none }
+}
+@media (max-width: 780px) {
+  #practice { width: 36px }
+  #score, #session { padding: 0 12px; gap: 8px }
+  #session { font-size: 12px; height: 38px }
+  #session strong { font-size: 15px }
+  #library { padding: 16px }
+  #choices { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px }
+  #choices button { padding: 9px; gap: 4px }
+  #choices b { font-size: 14px }
+  #choices span { font-size: 12px; line-height: 1.35 }
+  #choices svg { max-height: 78px }
+}
+@media (max-width: 450px) {
+  #library { padding: 14px }
+  #library h2 { font-size: 30px }
+  #library p { margin-top: 10px; font-size: 12px }
+  #choices svg { max-height: 65px }
+  #returnFrame { margin-top: 9px; padding: 10px }
+}
+@media (max-width: 390px) {
+  #score { padding: 0 8px; gap: 5px }
+}
+@media (max-width: 365px) {
+  #practice { display: none }
 }

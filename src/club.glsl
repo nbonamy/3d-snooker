@@ -1,6 +1,6 @@
 uniform vec3 uBalls[22],uPaint[22];
 uniform vec4 uStick;
-uniform vec3 uLine,uExit,uWhite;
+uniform vec3 uZone,uLine,uExit,uWhite;
 uniform float uGuide;
 float grain(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -205,6 +205,11 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
 #else
     rgb=tint*nap*pool*ambient;
 #endif
+    if(bed&&uZone.z>0.){
+      float d=distance(p.xz,uZone.xy);
+      float rim=stroke(d-uZone.z,.0025,aa);
+      rgb=mix(rgb,vec3(1.,.61,.12),.86*rim+.09*(1.-smoothstep(uZone.z-aa,uZone.z+aa,d)));
+    }
     if(bed&&uGuide>0.)rgb=guide(p.xz,rgb,aa);
     return true;
   }
