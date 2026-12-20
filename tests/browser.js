@@ -1,0 +1,63 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+
+const url = process.env.SITE ?? 'http://127.0.0.1:4298/'
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text())
+})
+page.on('response', (r) => {
+  if (r.status() >= 400) errors.push(r.url())
+})
+await mkdir('.check', { recursive: true })
+const shot = async (label) => page.screenshot({ path: '.check/' + label + '.jpg', quality: 96 })
+try {
+  await page.goto(url)
+  await page.waitForSelector('#shoot:enabled')
+  await page.evaluate(() => document.fonts.ready)
+  await shot('table')
+  await page.click('#camera')
+  await page.waitForTimeout(1500)
+  await shot('cue')
+  await page.keyboard.press('c')
+  await page.waitForTimeout(1500)
+  await shot('overhead')
+  await page.keyboard.press('c')
+  await page.click('#tip', { position: { x: 27, y: 39 } })
+  assert.equal(await page.textContent('#resetTip'), 'Draw')
+  await page.keyboard.press('r')
+  assert.equal(await page.textContent('#resetTip'), 'Centre')
+  await page.click('#sound')
+  await page.click('#sound')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowUp')
+  assert.equal(await page.textContent('#percent'), '70%')
+  await page.click('#shoot')
+  await page.waitForSelector('#shoot:disabled')
+  await page.waitForTimeout(1550)
+  await shot('impact')
+  await page.waitForSelector('#shoot:enabled', { timeout: 90000 })
+  await shot('scored')
+  console.log('After break', await page.innerText('#board'))
+  assert.equal(await page.textContent('#s1'), '1')
+  assert.equal(await page.textContent('#target'), 'Colour')
+  await page.click('#menu')
+  await page.click('#restart')
+  assert.equal(await page.textContent('#s1'), '0')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(2400)
+  await shot('phone')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForTimeout(500)
+  await shot('landscape')
+  assert.deepEqual(errors, [])
+  console.log('Passed', url)
+} finally {
+  if (errors.length) console.error(errors)
+  await browser.close()
+}

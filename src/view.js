@@ -1,0 +1,144 @@
+import { createEngine } from '@nbonamy/3d'
+import * as T from 'three'
+import { buildModel, colours } from './model.js'
+import { R } from './physics.js'
+import fragment from './club.glsl?raw'
+
+// The original Git pin predates rendering.materials.shader. Keep the same
+// surface lighting on its merged geometry when running without the link.
+function pinnedRenderer(scene, uniforms) {
+  const world = new T.Scene()
+  const material = new T.ShaderMaterial({
+    glslVersion: T.GLSL3,
+    side: T.DoubleSide,
+    uniforms: { ...uniforms, time: scene.uniforms.time },
+    vertexShader: `in vec4 pigment; out vec4 paint;out vec3 p,n;out vec2 st;
+    void main(){p=position;n=normal;paint=pigment;st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader: `in vec4 paint;in vec3 p,n;in vec2 st;out vec4 color;uniform float time;
+    ${fragment}
+    void main(){
+      vec3 rgb;
+      shadeSurface(round(paint.w),p,normalize(n)*(gl_FrontFacing?1.:-1.),normalize(cameraPosition-p),paint.rgb,st,rgb);
+      color=linearToOutputTexel(vec4(rgb/(1.+.36*rgb),1.));
+    }`,
+  })
+  world.add(new T.Mesh(scene.model.geometry, material))
+  return (t) => {
+    scene.uniforms.time.value = t
+    scene.renderer.render(world, scene.camera)
+  }
+}
+export async function makeView(canvas, balls) {
+  const engine = createEngine(canvas, { mode: 'basic', rendererOptions: { antialias: true } })
+  const cue = { x: 0, z: 0 },
+    parts = balls.map((b) => ({ ...b }))
+  const uniforms = {
+    uBalls: { value: balls.map(() => new T.Vector3()) },
+    uPaint: { value: balls.map((o) => new T.Vector3(...colours[o.value])) },
+    uStick: { value: new T.Vector4() },
+    uGuide: { value: 1 },
+    uLine: { value: new T.Vector3() },
+    uExit: { value: new T.Vector3() },
+    uWhite: { value: new T.Vector3() },
+  }
+  const scene = await engine.load({
+    build: () => buildModel(parts, cue),
+    lighting: { background: [0.012, 0.008, 0.007] },
+    rendering: { camera: { near: 0.015, far: 24 }, materials: { shader: { fragment, uniforms } } },
+  })
+  const { camera, model } = scene
+  const render = scene.uniforms.uBalls ? scene.render : pinnedRenderer(scene, uniforms)
+  function resize() {
+    scene.resize(
+      innerWidth,
+      innerHeight,
+      Math.min(devicePixelRatio, 2, Math.sqrt(4e6 / (innerWidth * innerHeight))),
+    )
+  }
+  resize()
+  const rotation = new T.Quaternion(),
+    matrix = new T.Matrix4(),
+    target = new T.Vector3(),
+    ray = new T.Raycaster()
+  function ground(x, y) {
+    ray.setFromCamera({ x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight }, camera)
+    return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -R), new T.Vector3())
+  }
+  function draw(state, t) {
+    const { balls, angle, guide, mode, zoom, yaw, pitch, tip, pull } = state
+    const a = balls[0],
+      aspect = camera.aspect
+    const dx = Math.sin(angle),
+      dz = -Math.cos(angle)
+    camera.up.set(0, 1, 0)
+    if (mode === 1) {
+      camera.position.set(a.x - dx * 0.79, 0.28, a.z - dz * 0.79)
+      target.set(a.x + dx * 0.49, 0, a.z + dz * 0.49)
+      camera.fov = 38
+    } else if (mode === 2) {
+      camera.position.set(0, 7, 0)
+      camera.up.set(aspect > 1.3 ? -1 : 0, 0, aspect > 1.3 ? 0 : -1)
+      target.set(0, 0, 0)
+      camera.fov =
+        (2 *
+          Math.atan((aspect > 1.3 ? Math.max(1.48, 2.1 / aspect) : Math.max(2.62, 1.13 / aspect)) / 7) *
+          180) /
+        Math.PI
+    } else {
+      const narrow = Math.max(0, Math.min(1, (1.42 - aspect) * 1.3))
+      camera.position.set(Math.sin(yaw) * 3.63, 1.44 + pitch + 2.7 * narrow, Math.cos(yaw) * 3.63)
+      const offset = (0.49 - 0.25 * narrow) * Math.abs(Math.cos(yaw))
+      target.set(Math.sin(yaw) * offset, 0, Math.cos(yaw) * offset)
+      camera.fov = Math.max(38 + 11 * narrow, (2 * Math.atan(0.263 / aspect) * 180) / Math.PI)
+    }
+    camera.lookAt(target)
+    camera.updateMatrixWorld()
+    if (mode === 0) {
+      // Fit the near pockets as the camera travels around the long rail.
+      const corner = new T.Vector3()
+      let slope = Math.tan((camera.fov * Math.PI) / 360)
+      for (const x of [-1.025, 1.025])
+        for (const z of [-1.92, 1.92]) {
+          corner.set(x, 0.04, z).applyMatrix4(camera.matrixWorldInverse)
+          slope = Math.max(
+            slope,
+            Math.abs(corner.x) / (-corner.z * aspect * 0.95),
+            Math.abs(corner.y) / (-corner.z * 0.76),
+          )
+        }
+      camera.fov = (360 * Math.atan(slope)) / Math.PI
+    }
+    camera.zoom = zoom
+    camera.updateProjectionMatrix()
+    for (let i = 0; i < balls.length; i++) {
+      const o = balls[i],
+        pos = uniforms.uBalls.value[i]
+      const f = o.down ? Math.min(1, (t - (o.fall ?? -100)) / 0.22) : 0
+      const x = o.x + (o.pocket ? o.pocket.x - o.x : 0) * f,
+        z = o.z + (o.pocket ? o.pocket.z - o.z : 0) * f
+      const y = f === 1 ? -3 : R - 0.17 * f * f
+      if (pos.x !== x || pos.z !== z || pos.y !== y || o.s) {
+        pos.set(x, y, z)
+        model.updateTransform(
+          parts[i],
+          matrix.makeRotationFromQuaternion(rotation.fromArray(o.rotation)).setPosition(x, y, z),
+        )
+      }
+    }
+    const back = R * Math.sqrt(1 - tip.x ** 2 - tip.y ** 2) + pull
+    const x = a.x - dx * back - dz * tip.x * R,
+      z = a.z - dz * back + dx * tip.x * R
+    const y = state.showCue ? R * (1 + tip.y) : -4
+    matrix.makeRotationFromEuler(new T.Euler(-0.085, -angle, 0, 'YXZ')).setPosition(x, y, z)
+    model.updateTransform(cue, matrix)
+    uniforms.uStick.value.set(x, z, state.showCue ? -dx : 0, state.showCue ? -dz : 0)
+    uniforms.uGuide.value = guide ? 1 : 0
+    if (guide) {
+      uniforms.uLine.value.set(guide.x, guide.legal ? 1 : -1, guide.z)
+      uniforms.uExit.value.set(guide.ex, guide.hit ? 1 : 0, guide.ez)
+      uniforms.uWhite.value.set(guide.wx, 0, guide.wz)
+    }
+    render(t)
+  }
+  return { draw, resize, ground }
+}

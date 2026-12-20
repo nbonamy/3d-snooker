@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#110f0d" />
+    <title>Snooker</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas aria-label="Snooker table"></canvas>
+    <div id="shade"></div>
+    <header>
+      <h1>
+        <svg viewBox="0 0 42 39" fill="currentColor">
+          <path
+            d="M18 4Q21 -1 24 4L40 32Q42 37 37 37H5Q0 37 2 32Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          />
+          <circle cx="21" cy="12" r="3.6" />
+          <circle cx="16.5" cy="20" r="3.6" />
+          <circle cx="25.5" cy="20" r="3.6" />
+          <circle cx="12" cy="28" r="3.6" />
+          <circle cx="21" cy="28" r="3.6" />
+          <circle cx="30" cy="28" r="3.6" /></svg
+        >Snooker
+      </h1>
+      <div id="board">
+        <div class="glass" id="score">
+          <span id="one" class="active">Player 1</span><strong id="s1">0</strong> <i></i
+          ><strong id="s2">0</strong><span id="two">Player 2</span>
+        </div>
+        <div id="visit">
+          <i id="ball"></i><b id="target">Red</b><i class="sep"></i>Break <b id="run">0</b>
+        </div>
+      </div>
+      <nav>
+        <button class="glass" id="camera" title="Change camera (C)" aria-label="Change camera">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1v-11q0-1 1-1Z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
+        <button class="glass" id="sound" title="Mute sound (M)" aria-label="Mute sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path id="waves" d="M16 9q2 3 0 6M19 6q5 6 0 12" />
+          </svg>
+        </button>
+        <button class="glass" id="menu" title="Game menu and controls" aria-label="Game menu">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
+      </nav>
+    </header>
+    <div id="toast" role="status">Lighting the room…</div>
+    <footer>
+      <div id="spin" class="glass">
+        <div
+          id="tip"
+          role="group"
+          aria-label="Cue tip position"
+          title="Drag to add spin · Double-click to centre"
+        >
+          <i></i>
+        </div>
+        <div><label>Cue tip</label><button id="resetTip" title="Centre the cue tip">Centre</button></div>
+      </div>
+      <div id="hints">
+        <span
+          ><svg viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="6" />
+            <path d="M12 3v6H6" /></svg
+          >Aim</span
+        ><span><kbd>Shift</kbd> Fine aim</span><span><kbd>C</kbd> View</span>
+      </div>
+      <div id="stroke" class="glass">
+        <div id="powerbox">
+          <label for="power">Power <b id="percent"></b></label>
+          <input id="power" type="range" min="1" max="100" value="60" />
+        </div>
+        <button class="gold" id="shoot" disabled>
+          Shoot<svg viewBox="0 0 24 24"><path d="M3 10v5h18v-5" /></svg>
+        </button>
+      </div>
+    </footer>
+    <dialog>
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2>Game menu</h2>
+      <section>
+        <p>
+          Play a local two-player frame. Pot a red, then a colour. After the last colour is re-spotted,
+          clear yellow through black.
+        </p>
+        <dl>
+          <dt>Aim</dt>
+          <dd>Click the table or drag</dd>
+          <dt>Fine aim</dt>
+          <dd>Shift + drag or ← →</dd>
+          <dt>Power</dt>
+          <dd>Slider or ↑ ↓</dd>
+          <dt>Shoot</dt>
+          <dd>Space</dd>
+          <dt>Spin</dt>
+          <dd>Drag the cue tip · R to reset</dd>
+          <dt>In hand</dt>
+          <dd>Drag the white inside the D</dd>
+          <dt>Camera</dt>
+          <dd>C · Scroll to zoom · Right-drag to orbit</dd>
+        </dl>
+        <label id="toggle"><input type="checkbox" id="guides" checked /> Aim guide</label>
+      </section>
+      <button id="restart" class="gold">New frame</button>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

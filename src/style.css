@@ -1,0 +1,504 @@
+@import '@fontsource-variable/manrope/index.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+* {
+  box-sizing: border-box;
+}
+:root {
+  color: #fff7e6;
+  --gold: #edc487;
+  --pad: clamp(16px, 2.4vw, 40px);
+  font:
+    600 14px 'Manrope Variable',
+    sans-serif;
+}
+body {
+  margin: 0;
+  background: #100b09;
+  user-select: none;
+  overflow: hidden;
+}
+canvas,
+#shade {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+canvas {
+  cursor: crosshair;
+}
+#shade {
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 42%, #08050460 98%),
+    linear-gradient(#06040280, transparent 19%, transparent 80%, #060401b3);
+}
+header,
+footer {
+  position: fixed;
+  left: var(--pad);
+  right: var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header {
+  top: max(20px, env(safe-area-inset-top));
+}
+footer {
+  bottom: max(24px, env(safe-area-inset-bottom));
+}
+nav,
+#spin,
+#stroke,
+button {
+  pointer-events: auto;
+}
+button {
+  color: inherit;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+  transition:
+    filter 0.15s,
+    background-color 0.15s;
+}
+button:hover {
+  filter: brightness(1.16);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.glass,
+dialog {
+  background: linear-gradient(115deg, #171715ee, #100f0de6);
+  box-shadow:
+    0 6px 24px #0004,
+    inset 0 1px #fff1;
+  border: 1px solid #f6dbac3b;
+  backdrop-filter: blur(16px);
+  border-radius: 18px;
+}
+h1,
+h2 {
+  font:
+    600 37px 'Cormorant Garamond',
+    serif;
+  letter-spacing: -1.3px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  text-shadow: 0 2px 6px #0007;
+}
+h1 svg {
+  color: var(--gold);
+  width: 35px;
+}
+nav,
+#visit,
+#score,
+#spin,
+#stroke,
+#hints,
+#hints span,
+.gold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+nav {
+  gap: 9px;
+}
+nav button {
+  width: 43px;
+  height: 43px;
+  border-radius: 50% !important;
+  display: grid;
+  place-items: center;
+}
+button svg,
+#hints svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#board {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#score {
+  border-radius: 50px;
+  height: 54px;
+  padding: 0 24px;
+  gap: 19px;
+}
+#score span {
+  color: #ccc4b9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+}
+#two {
+  flex-direction: row-reverse;
+}
+#score span:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+#score span.active {
+  color: var(--gold);
+}
+#score span.active:before {
+  background: var(--gold);
+  box-shadow: 0 0 11px #ffd3879c;
+}
+strong {
+  font-size: 25px;
+  min-width: 24px;
+  text-align: center;
+  line-height: 1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#score i,
+.sep {
+  width: 1px;
+  height: 20px;
+  background: #ffeac947;
+}
+#visit {
+  font-size: 13px;
+  gap: 8px;
+  margin: 9px auto 0;
+  color: #e3dace;
+  text-shadow:
+    0 1px 5px #000,
+    0 0 12px #000;
+}
+#visit b {
+  color: #fff8e9;
+}
+.sep {
+  height: 13px;
+  margin: 0 6px;
+}
+#ball {
+  width: 14px;
+  height: 14px;
+  background:
+    radial-gradient(circle at 35% 20%, #fff, transparent 24%),
+    radial-gradient(circle at 55% 19%, transparent 30%, #0009), var(--ball, #fc1527);
+  border-radius: 100%;
+  box-shadow:
+    0 1px 4px #0009,
+    0 0 0 1px #fff3;
+}
+#spin,
+#stroke {
+  gap: 16px;
+  padding: 12px 19px;
+  height: 80px;
+}
+#spin {
+  padding-left: 14px;
+  min-width: 158px;
+  justify-content: flex-start;
+}
+#tip {
+  width: 54px;
+  height: 54px;
+  position: relative;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 27%, white, #ede7d9 48%, #988975 88%);
+  box-shadow: 0 1px 5px black;
+  cursor: crosshair;
+  touch-action: none;
+}
+#tip:before,
+#tip:after {
+  content: '';
+  position: absolute;
+  inset: 50% 8%;
+  height: 1px;
+  background: #35260f4d;
+}
+#tip:after {
+  transform: rotate(90deg);
+}
+#tip i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #c43429;
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 0 1px #742219;
+  z-index: 1;
+}
+label {
+  color: #c6bbab;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  font-weight: 750;
+  display: block;
+}
+#resetTip {
+  margin-top: 4px;
+}
+#stroke {
+  padding: 12px 13px 12px 23px;
+  gap: 22px;
+}
+#powerbox {
+  width: clamp(120px, 13vw, 205px);
+}
+label b {
+  float: right;
+  letter-spacing: 0;
+  font-size: 14px;
+  color: var(--gold);
+  line-height: 1;
+}
+input[type='range'] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 4px 0 -4px;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--gold) var(--progress), #ffffff36 var(--progress)) center /
+    100% 5px no-repeat;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #fff2da;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #0006;
+}
+.gold {
+  background: linear-gradient(110deg, #fbdca5, #d8a560);
+  box-shadow: inset 0 1px #fff6;
+  color: #241609;
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 800;
+  gap: 14px;
+  padding: 0 22px;
+  height: 51px;
+}
+#hints {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: #fffbf0d9;
+  gap: 19px;
+  text-shadow: 0 1px 5px #000;
+}
+#hints span {
+  gap: 7px;
+}
+kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 5px;
+  border: 1px solid #fffa;
+  border-radius: 4px;
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  font-size: 14px;
+  background: #100e0bea;
+  border-radius: 24px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  white-space: nowrap;
+}
+dialog {
+  color: inherit;
+  padding: 28px;
+  width: min(420px, 94vw);
+  max-height: 92dvh;
+  background: #171511;
+}
+dialog::backdrop {
+  background: #0007;
+  backdrop-filter: blur(6px);
+}
+form {
+  float: right;
+  font-size: 24px;
+}
+p {
+  color: #d6cdc1;
+  line-height: 1.6;
+}
+dl {
+  display: grid;
+  grid-template-columns: 30% auto;
+  row-gap: 11px;
+}
+dt {
+  color: var(--gold);
+}
+dd {
+  margin: 0;
+}
+#toggle {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  accent-color: var(--gold);
+}
+dialog .gold {
+  margin-top: 24px;
+  width: 100%;
+}
+@media (max-width: 1050px), (max-height: 680px) {
+  #hints {
+    display: none;
+  }
+  #stroke,
+  #spin {
+    height: 68px;
+    gap: 10px;
+  }
+  #tip {
+    width: 46px;
+    height: 46px;
+  }
+  .gold {
+    height: 44px;
+  }
+}
+@media (max-width: 780px) {
+  h1 {
+    font-size: 0;
+    gap: 0;
+  }
+  h1 svg {
+    width: 28px;
+  }
+  nav {
+    gap: 5px;
+  }
+  nav button {
+    width: 36px;
+    height: 36px;
+  }
+  #score {
+    font-size: 12px;
+    height: 42px;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  #visit {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  #score span {
+    gap: 5px;
+  }
+  strong {
+    font-size: 19px;
+  }
+  #spin {
+    min-width: 0;
+    padding: 8px;
+  }
+  #spin > div + div {
+    display: none;
+  }
+  #stroke {
+    padding: 10px 12px;
+  }
+  #powerbox {
+    width: 100px;
+  }
+  .gold {
+    padding: 0 16px;
+  }
+  .gold svg {
+    display: none;
+  }
+}
+@media (max-width: 530px) {
+  h1 {
+    display: none;
+  }
+  #board {
+    left: 0;
+    transform: none;
+  }
+  nav {
+    margin-left: auto;
+  }
+  #sound {
+    display: none;
+  }
+  #score {
+    gap: 5px;
+  }
+  #stroke {
+    padding: 9px;
+  }
+  #powerbox {
+    width: 26vw;
+  }
+  #hints {
+    display: none;
+  }
+  label {
+    letter-spacing: 0.6px;
+  }
+}
+@media (max-height: 550px) {
+  header {
+    top: 8px;
+  }
+  footer {
+    bottom: 8px;
+  }
+  #visit {
+    margin-top: 2px;
+  }
+  #toast {
+    top: 24%;
+  }
+  #score {
+    height: 38px;
+  }
+  #spin,
+  #stroke {
+    height: 54px;
+  }
+  #tip {
+    width: 40px;
+    height: 40px;
+  }
+}
