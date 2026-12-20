@@ -1,0 +1,65 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+
+const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await page.waitForSelector('#shoot:enabled')
+  await mkdir('.check', { recursive: true })
+  const tap = id => page.locator('#' + id).tap({ timeout: 2500 })
+  const position = () => page.locator('#tip i').evaluate(dot => [parseFloat(dot.style.left), parseFloat(dot.style.top)])
+  const touch = await page.context().newCDPSession(page)
+  const move = (type, x, y) => touch.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+  })
+  for (const [width, height] of [[390,844], [844,390], [320,568], [568,320]]) {
+    await page.setViewportSize({ width, height })
+    await tap('tip')
+    assert.ok(await page.isVisible('#tipPicker'))
+    assert.deepEqual(await position(), [50, 50])
+    const panel = await page.locator('#tipPicker').boundingBox()
+    const pad = await page.locator('#tipPad').boundingBox()
+    assert.ok(panel.y >= 0 && panel.x >= 0 && panel.x + panel.width <= width)
+    assert.ok(panel.y + panel.height < (await page.locator('#spin').boundingBox()).y)
+    assert.ok(pad.width >= 190 && pad.width === pad.height)
+    await move('touchStart', pad.x + pad.width * .5, pad.y + pad.height * .5)
+    await move('touchMove', pad.x + pad.width * .26, pad.y + pad.height * .7)
+    await move('touchEnd')
+    const [x,y] = await position()
+    assert.ok(Math.abs(x - 26) < 1 && Math.abs(y - 70) < 1)
+    assert.match(await page.innerText('#tipReadout'), /Left.*Draw/s)
+    await page.screenshot({path: '.check/spin-' + width + '.jpg', quality: 92})
+    await tap('tipDone')
+    assert.ok(!await page.isVisible('#tipPicker'))
+    await tap('tip')
+    assert.deepEqual(await position(), [x,y])
+    await page.touchscreen.tap(pad.x + pad.width * .96, pad.y + pad.height * .5)
+    assert.ok(Math.abs((await position())[0] - 87.44) < .1)
+    await page.touchscreen.tap(pad.x + pad.width * .26, pad.y + pad.height * .5 + 2)
+    assert.equal((await position())[1], 50)
+    assert.match(await page.innerText('#tipReadout'), /^Left [0-9.]+ mm$/)
+    await page.touchscreen.tap(pad.x + pad.width * .5 - 2, pad.y + pad.height * .25)
+    assert.equal((await position())[0], 50)
+    assert.match(await page.innerText('#tipReadout'), /^Follow [0-9.]+ mm$/)
+    await tap('tipCentre')
+    assert.deepEqual(await position(), [50,50])
+    await tap('tipDone')
+  }
+  const tip = await page.locator('#tip').boundingBox()
+  await move('touchStart', tip.x + tip.width / 2, tip.y + tip.height / 2)
+  const pad = await page.locator('#tipPad').boundingBox()
+  await move('touchMove', pad.x + pad.width * .7, pad.y + pad.height * .5)
+  await move('touchEnd')
+  assert.match(await page.innerText('#tipReadout'), /^Right /)
+  await tap('camera')
+  assert.ok(!await page.isVisible('#tipPicker'))
+  assert.ok((await position())[0] > 65)
+  assert.deepEqual(errors, [])
+  console.log('Touch spin placement, drag, maximum offset, reopen and centre passed in both orientations')
+} finally {
+  await browser.close()
+}

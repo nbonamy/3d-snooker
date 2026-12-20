@@ -4,6 +4,8 @@
 
 Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin, choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
 
+On touchscreens, tap the cue ball in the bottom left to enlarge it, then tap or drag to set spin. You can also slide straight from the small ball onto the large one. The crosshairs help you set pure side, follow or draw. Tap **Centre** to reset or **Done** to close.
+
 Pot a red, then a colour. Colours return to their spots until the final clearance from yellow through black. The game infers the chosen colour from first contact. Scoring covers fouls, multiple reds, re-spotting and tied frames. Free balls, referee decisions on misses and replay requests are outside these local rules.
 
 ## Practice drills
@@ -39,7 +41,7 @@ npm run build
 npm run preview
 ```
 
-In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:practice` for drills, `npm run test:century` for the historic break and `npm run test:overhead` for line stability.
+In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:spin` for touch controls, `npm run test:practice` for drills, `npm run test:century` for the historic break and `npm run test:overhead` for line stability.
 
 ## Physics references
 

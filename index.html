@@ -77,15 +77,17 @@
     <div id="toast" role="status">Lighting the room…</div>
     <footer>
       <div id="spin" class="glass">
-        <div
-          id="tip"
-          role="group"
-          aria-label="Cue tip position"
-          title="Drag to add spin · Double-click to centre"
-        >
-          <i></i>
-        </div>
+        <button id="tip" class="tipFace" aria-label="Cue tip position" aria-expanded="false"
+          aria-controls="tipPicker" title="Drag to add spin · Double-click to centre"><i></i></button>
         <div><label>Cue tip</label><button id="resetTip" title="Centre the cue tip">Centre</button></div>
+        <div id="tipPicker" class="glass" role="group" aria-label="Set spin" hidden>
+          <div id="tipPad" class="tipFace"><i></i><span></span></div>
+          <div id="tipActions">
+            <output id="tipReadout">Centre</output>
+            <button id="tipCentre">Centre</button>
+            <button id="tipDone" class="gold">Done</button>
+          </div>
+        </div>
       </div>
       <div id="hints">
         <span

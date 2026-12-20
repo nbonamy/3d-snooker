@@ -75,9 +75,16 @@ function update() {
   power.style.setProperty('--progress', power.value + '%')
   $('shoot').disabled = power.disabled = !!(sim || stroke || frame.complete || frame.played || frame.winner !== null)
   const { x, y } = state.tip
-  const dot = $('tip').firstElementChild
-  dot.style.left = 50 + x * 78 + '%'
-  dot.style.top = 50 - y * 78 + '%'
+  for (const id of ['tip', 'tipPad']) {
+    const dot = $(id).firstElementChild
+    dot.style.left = 50 + x * 78 + '%'
+    dot.style.top = 50 - y * 78 + '%'
+  }
+  const mm = n => (Math.abs(n) * R * 1000).toFixed(1) + ' mm'
+  const offsets = []
+  if (Math.abs(x) > 0.002) offsets.push((x < 0 ? 'Left ' : 'Right ') + mm(x))
+  if (Math.abs(y) > 0.002) offsets.push((y < 0 ? 'Draw ' : 'Follow ') + mm(y))
+  $('tipReadout').textContent = offsets.join(matchMedia('(max-height: 520px)').matches ? '\n' : ' · ') || 'Centre'
   $('resetTip').textContent =
     Math.hypot(x, y) < 0.015
       ? 'Centre'
@@ -97,26 +104,59 @@ function centre() {
   state.tip = { x: 0, y: 0 }
   update()
 }
-function tip(e) {
+const picker = $('tipPicker')
+function showPicker(open) {
+  picker.hidden = !open
+  $('tip').setAttribute('aria-expanded', String(open))
+}
+function placeTip(e, pad) {
   if (!ready()) return
-  const r = $('tip').getBoundingClientRect()
-  const x = (e.clientX - r.left) / r.width - 0.5,
-    y = 0.5 - (e.clientY - r.top) / r.height
-  const d = Math.hypot(x, y)
-  const k = d < 0.04 ? 0 : Math.min(1.3, 0.48 / d)
+  const r = pad.getBoundingClientRect()
+  let x = e.clientX - r.left - r.width / 2
+  let y = r.top + r.height / 2 - e.clientY
+  if (pad === $('tipPad')) {
+    // Make pure side and straight follow/draw easy to select under a finger.
+    if (Math.abs(x) < 3) x = 0
+    if (Math.abs(y) < 3) y = 0
+  } else if (Math.hypot(x, y) < r.width * 0.04) {
+    return centre()
+  }
+  const k = Math.min(1.3 / r.width, 0.48 / Math.hypot(x, y))
   state.tip = { x: k * x, y: k * y }
   update()
 }
-$('tip').onpointerdown = (e) => {
-  $('tip').setPointerCapture(e.pointerId)
-  tip(e)
+let expandedDrag = false
+for (const pad of [$('tip'), $('tipPad')]) {
+  pad.onpointerdown = e => {
+    if (!ready() || !e.isPrimary) return
+    pad.setPointerCapture(e.pointerId)
+    expandedDrag = pad === $('tip') && (e.pointerType === 'touch' || matchMedia('(max-width: 780px)').matches)
+    if (expandedDrag) showPicker(picker.hidden)
+    else placeTip(e, pad)
+  }
+  pad.onpointermove = e => {
+    if (!e.isPrimary || !pad.hasPointerCapture(e.pointerId)) return
+    if (!expandedDrag) return placeTip(e, pad)
+    // Allow sliding straight from the small control onto the enlarged ball.
+    if (picker.hidden) return
+    const r = $('tipPad').getBoundingClientRect()
+    if (Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) <= r.width / 2)
+      placeTip(e, $('tipPad'))
+  }
 }
-$('tip').onpointermove = (e) => {
-  if ($('tip').hasPointerCapture(e.pointerId)) tip(e)
+$('tip').ondblclick = () => {
+  if (ready() && !expandedDrag) centre()
 }
-$('tip').ondblclick = $('resetTip').onclick = () => {
+$('tip').onclick = e => {
+  if (ready() && e.detail === 0) showPicker(picker.hidden)
+}
+$('tipCentre').onclick = $('resetTip').onclick = () => {
   if (ready()) centre()
 }
+$('tipDone').onclick = () => showPicker(false)
+document.addEventListener('pointerdown', e => {
+  if (!picker.hidden && !$('spin').contains(e.target)) showPicker(false)
+}, true)
 power.oninput = update
 function sounds(kind, v, b) {
   if (!muted) sound(kind, v, b.x)
@@ -356,6 +396,8 @@ canvas.onwheel = (e) => {
 window.onkeydown = (e) => {
   if (modalOpen()) return
   const key = e.key.toLowerCase()
+  if (!picker.hidden && key === 'escape') return showPicker(false)
+  if ([' ', 'b', 'd'].includes(key)) showPicker(false)
   if (key === 'escape') return $('menu').click()
   if (key === 'm' && !e.repeat) return $('sound').click()
   if (frame.shot && !sim && !stroke) {

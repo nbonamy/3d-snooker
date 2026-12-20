@@ -14,7 +14,8 @@
     "test:fire": "node tests/fire.js",
     "test:overhead": "node tests/overhead.js",
     "test:practice": "node tests/practice.js",
-    "test:century": "node tests/century.js"
+    "test:century": "node tests/century.js",
+    "test:spin": "node tests/spin.js"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
