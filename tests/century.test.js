@@ -5,6 +5,7 @@ import { century, shots } from '../src/century.js'
 import { masters } from '../src/masters.js'
 import { hurricane } from '../src/hurricane.js'
 import { hendry } from '../src/hendry.js'
+import { thorburn } from '../src/thorburn.js'
 import { cases } from './replay-cases.js'
 import { D, strike, Simulation, preview, launchSpeed } from '../src/physics.js'
 
@@ -78,6 +79,15 @@ for (const [replay, controls] of cases) {
       }
       const result = game.finish(sim)
       assert.ok(game.matched, 'shot ' + (i+1) + ' ' + result)
+      if (replay === thorburn && i === 0) {
+        assert.ok(cushions[0] < -0.85, 'the first red rebounds across the black end')
+        assert.ok(!game.target.down)
+        assert.deepEqual(sim.pots, [game.balls[game.shot.plant]])
+        const next = game.continuePlay()
+        assert.equal(next.index, 1)
+        assert.equal(next.balls[shots[8].target], game.target)
+        assert.ok(next.balls[7].down)
+      }
       if (replay === hendry && i === 7) {
         const next = game.continuePlay()
         const lastRed = next.balls[shots[28].target]
@@ -89,6 +99,16 @@ for (const [replay, controls] of cases) {
     }
   })
 }
+
+test('Thorburn’s opening fluke needs the right red first and a different red to drop', () => {
+  const game = new Replay(thorburn, 0)
+  const plant = game.balls[game.shot.plant]
+  assert.equal(game.finish({ first: plant, pots: [] }), 'Wrong ball first')
+  game.target.down = true
+  game.target.pocket = game.shot.pocket
+  assert.equal(game.finish({ first: game.target, pots: [game.target] }), 'Missed plant')
+  assert.equal(game.continuePlay().index, 1)
+})
 
 test('the right red, pocket and white finish all matter, and retry resets the layout', () => {
   const tryShot = (change) => {

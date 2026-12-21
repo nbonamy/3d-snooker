@@ -4,9 +4,10 @@ import { masters } from './masters.js'
 import { maximum } from './maximum.js'
 import { hurricane } from './hurricane.js'
 import { hendry } from './hendry.js'
+import { thorburn } from './thorburn.js'
 import { ballColours, diagram } from './tablePreview.js'
 
-export const breaks = [hendry, hurricane, masters, maximum, century]
+export const breaks = [thorburn, hendry, hurricane, masters, maximum, century]
 const $ = id => document.getElementById(id)
 
 export class Replay extends Frame {
@@ -59,14 +60,15 @@ export class Replay extends Frame {
   }
 
   finish({ first, pots }) {
-    const { cuePocket, pocket, score } = this.shot
+    const { cuePocket, pocket, score, plant } = this.shot
     const cue = this.balls[0]
+    const object = plant == null ? this.target : this.balls[plant]
     this.played = true
     this.pots = pots
     if (first !== this.target) return first ? 'Wrong ball first' : 'No contact'
-    if (!this.target.down) return 'Missed pot'
-    if (this.target.pocket !== pocket) return 'Wrong pocket'
-    if (pots.some((b) => b !== cue && b !== this.target)) return 'Extra ball potted'
+    if (!object.down) return plant == null ? 'Missed pot' : 'Missed plant'
+    if (object.pocket !== pocket) return 'Wrong pocket'
+    if (pots.some((b) => b !== cue && b !== object)) return 'Extra ball potted'
     if (!cuePocket && cue.down) return 'White went in'
     this.potted = true
     const distance = Math.hypot(cue.x - this.zone.x, cue.z - this.zone.z)

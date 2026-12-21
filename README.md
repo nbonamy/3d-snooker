@@ -31,6 +31,7 @@ The layouts adapt [Cuestars potting and clearance challenges](https://www.cuesta
 
 Choose **Replay** or press **B**. Pick a break and start on any shot.
 
+- [**Thorburn’s first Crucible 147**](https://www.youtube.com/watch?v=W1Al5c3iH3A) against Terry Griffiths at the 1983 World Championship. Recreate the opening fluke by sending a red off the far cushion and back into a second red.
 - [**Hendry’s deciding-frame 147**](https://www.youtube.com/watch?v=i7dO3A--1kI&t=123s) against Ronnie O’Sullivan in the 1997 Charity Challenge final. Start at eight frames each or jump to the fourth black and open the reds.
 - [**Alex Higgins’s 69**](https://www.youtube.com/watch?v=4Xi7HZIPTLs&t=448s) against Jimmy White in the 1982 World Championship semi-final. Try the blue into the green pocket and bring the white back off two cushions for a long red.
 - [**John Higgins’s 64 clearance**](https://www.youtube.com/watch?v=qbMDVPexQvc) against Ronnie O’Sullivan in the 2006 Masters decider. Start 60 points behind or jump to the last red and double it across the table into the middle.

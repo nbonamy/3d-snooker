@@ -3,11 +3,13 @@ import { maximum } from '../src/maximum.js'
 import { masters } from '../src/masters.js'
 import { hurricane } from '../src/hurricane.js'
 import { hendry } from '../src/hendry.js'
+import { thorburn } from '../src/thorburn.js'
 import { attempts } from './century-shots.js'
 import { maximumAttempts } from './maximum-shots.js'
 import { mastersAttempts } from './masters-shots.js'
 import { hurricaneAttempts } from './hurricane-shots.js'
 import { hendryAttempts } from './hendry-shots.js'
+import { thorburnAttempts } from './thorburn-shots.js'
 
 // Each solution is exercised by both the fixed-step simulation and browser controls.
 export const cases = new Map([
@@ -16,4 +18,5 @@ export const cases = new Map([
   [masters, mastersAttempts],
   [hurricane, hurricaneAttempts],
   [hendry, hendryAttempts],
+  [thorburn, thorburnAttempts],
 ])
