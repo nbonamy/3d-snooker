@@ -514,7 +514,7 @@ dd {
 .choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer }
 .choices label:hover { color: #fff7e6 }
 .choices label:has(:checked) { color: #ffda9f; border-color: var(--gold); background: #edc48718 }
-.choices label:has(:focus-visible) { text-decoration: underline; text-underline-offset: 3px }
+.choices:not(#opponents) label:has(:focus-visible) { text-decoration: underline; text-underline-offset: 3px }
 #cloth label::before {
   content: '';
   width: 28px;
@@ -548,6 +548,7 @@ dd {
   border-color: var(--gold);
   background: radial-gradient(circle, var(--gold) 40%, transparent 46%);
 }
+#opponents label:has(:focus-visible)::after { box-shadow: 0 0 8px #edc48799 }
 #opponents span { grid-column: 2; color: #cec1ae; font-size: 12px }
 #opponents i {
   grid-row: span 2;
