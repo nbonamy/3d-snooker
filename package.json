@@ -12,6 +12,8 @@
     "smoke": "node tests/browser.js",
     "engine:local": "npm install --no-save @nbonamy/3d@file:../3d",
     "test:fire": "node tests/fire.js",
+    "test:graphics": "node tests/graphics.js",
+    "test:cloth": "node tests/cloth.js",
     "test:overhead": "node tests/overhead.js",
     "test:practice": "node tests/practice.js",
     "test:century": "node tests/century.js",

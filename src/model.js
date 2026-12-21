@@ -6,7 +6,8 @@ const pi = Math.PI
 const wood = [0.24, 0.058, 0.021, 7],
   ebony = [0.036, 0.013, 0.008, 7],
   brass = [0.81, 0.475, 0.174, 3],
-  hide = [0.49, 0.22, 0.077, 16],
+  hide = [0.63, 0.31, 0.108, 16],
+  agedBrass = [0.52, 0.283, 0.094, 23],
   dark = [0.017, 0.012, 0.012, 18],
   cloth = [0.014, 0.29, 0.118, 15],
   maple = [0.85, 0.56, 0.27, 7],
@@ -23,8 +24,54 @@ export const colours = [
   [1, 0.15, 0.28],
   [0.006, 0.005, 0.009],
 ]
+
+function pocketIron(b, side, r) {
+  // The middle bow folds back parallel to the rail. The corner bow
+  // splays out to meet two perpendicular plates. Local +Z faces out.
+  const radius = r - (side ? 0.009 : 0.005)
+  const angle = side ? pi / 2 : 1.28
+  const arc = radius * angle
+  const length = arc + (radius * Math.cos(angle) + (side ? 0.014 : 0.049)) / Math.sin(angle)
+  const [height, x1, x2, z2, x3, z3] = side
+    ? [0.091, 0.064, 0.075, 0.064, 0.085, -0.009]
+    : [0.104, 0.072, 0.091, 0.032, 0.14, -0.034]
+  // One piece of rolled leather, continuing down over the outside of
+  // the iron to the lacing at the top of the net.
+  const section = [
+    [0.16, -0.052], [0.08, -0.027], [0.02, 0.006], [0, 0.025],
+    [0.025, 0.034], [0.08, 0.04], [0.17, 0.044], [0.3, 0.0465],
+    [0.5, 0.0475], [0.7, 0.0465], [0.83, 0.044], [0.92, 0.04],
+    [0.98, 0.034], [1, 0.026], [0.97, 0.016], [0.85, 0.006],
+    [0.82, -0.005], [0.88, -0.03], [0.96, -0.05], [0.94, -0.054], [0.16, -0.052],
+  ]
+  // Each half has 24 steps around the mouth, three rolling over the
+  // plate and one closing the end. The inner arc runs tangent to the jaw.
+  b.patch(56, section.length - 1, (u, v) => {
+    const row = Math.round(Math.abs(u - 0.5) * 56)
+    const t = Math.min(row / 24, 1), s = 1 - t
+    const a = Math.min(angle, t * length / radius)
+    const tail = Math.max(0, t * length - arc)
+    const x = radius * Math.sin(a) + tail * Math.cos(a)
+    const z = radius * Math.cos(a) - tail * Math.sin(a)
+    const ox = 3 * s * s * t * x1 + 3 * s * t * t * x2 + t ** 3 * x3
+    const oz = (s + 3 * t) * s * s * height + 3 * s * t * t * z2 + t ** 3 * z3
+    const [w, y] = row === 28 ? [0.45, 0.008] : section[Math.round(v * (section.length - 1))]
+    const bend = Math.min(3, Math.max(0, row - 24)) * pi / 6
+    return [
+      Math.sign(u - 0.5) * (x + (ox - x) * w),
+      y - 0.002 * t ** 8 - (1 - Math.cos(bend)) * (y + 0.054) * 0.2,
+      z + (oz - z) * w - 0.004 * Math.sin(bend),
+    ]
+  }, hide)
+  // Leave the opening clear all the way down to the net.
+  b.contour(0, 0, 0, [
+    [r + 0.025, -0.006], [r, -0.0002], [r - 0.002, -0.001], [r - 0.004, -0.004],
+    [r - 0.008, -0.016], [r - 0.015, -0.044], [r - 0.018, -0.064], [0, -0.066],
+  ], [0.022, 0.01, 0.004, 22], 64)
+}
+
 function table(b) {
-  b.box(0, -0.021, 0, 2 * W + 0.12, 0.042, 2 * L + 0.12, [0.008, 0.313, 0.105, 2], 14)
+  b.box(0, -0.021, 0, 2 * W + 0.17, 0.042, 2 * L + 0.17, [0.008, 0.313, 0.105, 2], 14)
   // Sweep a rounded cushion section along the same noses as the solver.
   for (const path of rails) {
     const long = path[0][0] * path.at(-1)[0] > 0
@@ -50,16 +97,20 @@ function table(b) {
       return [x, z, dz * s, -dx * s]
     })
     b.patch(
-      path.length - 1,
+      path.length + 1,
       profile.length - 1,
       (u, v) => {
-        const [x, z, dx, dz] = outline[Math.round(u * (path.length - 1))]
-        const [r, h] = profile[Math.round(v * (profile.length - 1))]
-        return [x + dx * r, h, z + dz * r]
+        const row = Math.round(u * (path.length + 1)) - 1
+        const i = Math.min(path.length - 1, Math.max(0, row))
+        const [x, z, dx, dz] = outline[i]
+        const [r, h] = row === i ? profile[Math.round(v * (profile.length - 1))] : [0.026, 0.022]
+        // Tuck the cloth under the leather without moving the cushion nose.
+        const fold = i === 0 || i === path.length - 1 ? Math.min(0.004, r * 0.7) : 0
+        return [x + dx * r, Math.max(0, h - fold), z + dz * r]
       },
       cloth,
     )
-    const length = long ? L - 0.166 : 2 * W - 0.134
+    const length = (long ? L : 2 * W) - 0.166
     b.group(
       sx * (W + 0.089),
       0,
@@ -75,6 +126,20 @@ function table(b) {
           b.cyl(length * x, 0.0393, 0, 0.005, 0.0006, brass)
           b.box(length * x, 0.03966, 0, 0.006, 0.0002, 0.001, ebony)
         }
+        for (const end of [-1, 1]) {
+          const x = end * length / 2
+          const middle = long && end === sx * Math.sign(path[0][1])
+          const reach = middle ? 0.026 : 0.042
+          b.round(x + end * (reach - 0.01) / 2, -0.009, 0.011, reach + 0.01, 0.09, 0.059, 0.006, ebony)
+          const width = middle ? 0.079 : 0.05
+          b.round(x + end * (reach - 0.028) / 2, 0.034, 0.039 - width / 2, reach + 0.028, 0.013, width, 0.004, agedBrass)
+          for (const z of [middle ? -0.025 : -0.003, 0.025]) {
+            const bolt = x - end * 0.016
+            b.cyl(bolt, 0.0405, z, 0.004, 0.0006, ebony)
+            b.cyl(bolt, 0.0408, z, 0.0034, 0.0006, agedBrass)
+            b.box(bolt, 0.0411, z, 0.005, 0.00015, 0.0009, ebony)
+          }
+        }
         if (sz) {
           b.round(0, -0.11, 0.05, 0.31, 0.059, 0.006, 0.003, brass)
           b.box(0, -0.11, 0.054, 0.299, 0.048, 0.003, ebony)
@@ -87,22 +152,8 @@ function table(b) {
   for (const { x, z, r } of pockets) {
     const side = z === 0
     b.group(x, 0, z, Math.atan2(Math.sign(x), Math.sign(z)), () => {
-      b.cyl(0, -0.028, 0, r + 0.001, 0.053, dark)
-      // Leather-covered pocket irons and stitched trim.
-      const arc = (radius, h, thickness, mat) => {
-        const points = []
-        for (let i = -20; i <= 20; i++) {
-          let t = (i * pi) / 37
-          points.push([radius * Math.sin(t), h, radius * Math.cos(t)])
-        }
-        b.tube(points, thickness, mat, false, 48)
-      }
-      arc(r + 0.014, 0.013, 0.026, hide)
-      arc(r + 0.014, -0.022, 0.026, hide)
-      for (const d of [0.003, 0.025]) arc(r + d, 0.037, 0.0012, maple)
-      arc(r + 0.015, -0.051, 0.007, brass)
+      pocketIron(b, side, r)
       for (const s of [-1, 1]) {
-        b.round(s * (r + 0.012), -0.007, -0.009, 0.044, 0.086, 0.049, 0.01, hide)
         for (let j = 0; j < 12; j++) {
           const pt = (t, h, r) => [r * Math.sin(t), h, r * Math.cos(t)]
           const t = (j * pi) / 6

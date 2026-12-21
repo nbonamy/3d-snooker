@@ -5,6 +5,11 @@ const levels = {
   hard: 'Short guides for close shots only.',
   pro: 'No guides or automatic aim.',
 }
+const graphics = {
+  low: 'Simple lighting, no fire.',
+  medium: 'Full lighting, no flames.',
+  high: 'Full detail with animated fire.',
+}
 
 // Linear RGB for the lit bed, sRGB for the small menu samples.
 const cloths = {
@@ -15,7 +20,20 @@ const cloths = {
 }
 const label = key => key[0].toUpperCase() + key.slice(1)
 
-export function setupMenu(onChange) {
+const key = 'snooker.options'
+export function readOptions() {
+  let settings
+  try { settings = JSON.parse(localStorage.getItem(key)) } catch { /* Session only. */ }
+  const pick = (id, items, fallback) =>
+    typeof settings?.[id] === 'string' && Object.hasOwn(items, settings[id]) ? settings[id] : fallback
+  return {
+    difficulty: pick('difficulty', levels, 'club'),
+    cloth: pick('cloth', cloths, 'green'),
+    quality: pick('quality', graphics, 'high'),
+  }
+}
+
+export function setupMenu(settings, onChange) {
   const dialog = $('settings')
   const rules = $('rules').textContent
   let title = 'Game menu'
@@ -32,7 +50,7 @@ export function setupMenu(onChange) {
   }
   $('menuOptions').onclick = () => {
     section('options', 'Options')
-    $('difficulty').querySelector(':checked').focus({ preventScroll: true })
+    $('options').querySelector(':checked:enabled').focus({ preventScroll: true })
   }
   $('backToGameMenu').onclick = () => {
     const button = $('controls').hidden ? 'menuOptions' : 'menuControls'
@@ -47,31 +65,30 @@ export function setupMenu(onChange) {
     }
   }
 
-  const key = 'snooker.options'
-  let settings
-  try { settings = JSON.parse(localStorage.getItem(key)) } catch { /* Session only. */ }
-  function choices(id, items, fallback) {
-    const selected = settings?.[id]
+  function choices(id, items) {
     for (const name of Object.keys(items)) {
       const row = document.createElement('label')
       const radio = document.createElement('input')
       radio.type = 'radio'
       radio.name = id
       radio.value = name
-      radio.checked = name === (Object.hasOwn(items, selected) ? selected : fallback)
+      radio.checked = name === settings[id]
       if (id === 'cloth') row.style.setProperty('--swatch', cloths[name][1])
       row.append(radio, label(name))
       $(id).append(row)
     }
   }
-  choices('difficulty', levels, 'club')
-  choices('cloth', cloths, 'green')
+  choices('difficulty', levels)
+  choices('cloth', cloths)
+  choices('quality', graphics)
   const difficultyField = $('difficulty').closest('fieldset')
   const level = () => $('difficulty').querySelector(':checked').value
   let personalLevel = level()
   function apply() {
     const difficulty = level()
     const cloth = $('cloth').querySelector(':checked').value
+    const quality = $('quality').querySelector(':checked').value
+    $('effects').textContent = graphics[quality]
     $('currentOptions').textContent = label(difficulty) + ' · ' + label(cloth)
     $('assistance').textContent = levels[difficulty] + (difficultyField.disabled ? ' Set by the host.' : '')
     $('shotPreview').style.backgroundColor = cloths[cloth][1]
@@ -79,8 +96,8 @@ export function setupMenu(onChange) {
     const length = { easy: 100, club: 45, hard: 18 }[difficulty] ?? 0
     for (const path of ['sampleTarget', 'sampleWhite'])
       $(path).setAttribute('stroke-dasharray', length + ' 100')
-    onChange(difficulty, cloths[cloth][0])
-    return { difficulty, cloth }
+    onChange(difficulty, cloths[cloth][0], quality)
+    return { difficulty, cloth, quality }
   }
   apply()
   $('options').onchange = () => {

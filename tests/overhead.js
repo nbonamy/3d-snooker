@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
+import { pockets, W, L } from '../src/physics.js'
 
 // Sample the same physical strips across a full cycle of HDR camera jitter.
 // Average along each line so a one-pixel shift can't hide in the whole image.
@@ -11,7 +12,7 @@ try {
   })
   await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
   await page.waitForSelector('#shoot:enabled')
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(({ pockets, W, L }) => {
     const canvas = document.querySelector('canvas')
     const gl = canvas.getContext('webgl2')
     const scale = canvas.width / innerWidth
@@ -40,7 +41,25 @@ try {
       samples.baulk.push(strip(353, 195, 8, 88, true))
     }
     function range(values) { return Math.max(...values) - Math.min(...values) }
-    const stats = { renderer: canvas.dataset.renderer }
+    // At the 7 m overhead camera, +Z is screen right and +X is down.
+    // Check both rail ends on each iron for carpet showing through the join.
+    function red(x, z, y) {
+      const pixels = (400 / 1.48) * 7 / (7 - y)
+      const values = strip(640 + z * pixels - 1.5, 400 + x * pixels - 1.5, 3, 3)
+      return values.reduce((a, b) => a + b) / values.length
+    }
+    const fittings = [], wells = []
+    for (const { x, z } of pockets) {
+      const sx = Math.sign(x), sz = Math.sign(z)
+      wells.push(red(x, z, 0))
+      if (sz) {
+        fittings.push(red(sx * (W + .108), sz * (L - .060), .04))
+        fittings.push(red(sx * (W - .060), sz * (L + .108), .04))
+      } else {
+        for (const sign of [-1, 1]) fittings.push(red(sx * (W + .108), sign * .071, .04))
+      }
+    }
+    const stats = { renderer: canvas.dataset.renderer, minFitting: Math.min(...fittings), maxWell: Math.max(...wells) }
     for (const [name, rows] of Object.entries(samples)) {
       stats[name] = {
         drift: Math.max(...rows[0].map((_, i) => range(rows.map((r) => r[i])))),
@@ -65,8 +84,10 @@ try {
     for (let i = 0; i <= shadow.length - 10; i++)
       stats.shadowStep = Math.max(stats.shadowStep, Math.abs(mean(i) - mean(i + 5)))
     return stats
-  })
+  }, { pockets, W, L })
   console.log(result)
+  assert.ok(result.minFitting > 68, 'Gap between rail and pocket iron')
+  assert.ok(result.maxWell < 24, 'Missing pocket shadow')
   for (const name of ['brass', 'marker', 'baulk']) {
     assert.ok(result[name].drift < 5, name + ' flickers')
     assert.ok(result[name].contrast > 15, name + ' missing')

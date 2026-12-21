@@ -11,6 +11,8 @@ Open the game menu with **Esc**. **Controls** lists the shot and camera gestures
 - **Hard** shows the first 50 cm of aim and up to 14 cm after a close contact.
 - **Pro** removes the guides and automatic aim. Practice and Replay still mark their objectives.
 
+For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting, reduces resolution and turns off the flames. **Low** uses simpler lighting and a smaller image. Both lower settings stop redrawing a still table. You can change quality mid-frame without changing the physics or your opponent’s settings.
+
 In cue view, drag up or down to adjust your eye height. Drag left or right to aim. The first direction of each drag locks it to one control.
 
 In table view, **⌘-drag** or right-drag to orbit and hold **Shift** with either gesture to pan. In either view, scroll to zoom and press **0** to reset the camera. Replay opens in your current view.
@@ -98,7 +100,9 @@ Press **M** to mute or unmute. Run `npm run test:audio` against the preview to c
 
 ## Room lighting
 
-The engine enables HDR shading on supported hardware. Browsers without floating-point targets use the basic renderer. The game ships the club lightmap and probe grid in `public/`.
+High and Medium use HDR shading on supported hardware. Low and browsers without floating-point targets use the basic renderer. The game ships the club lightmap and probe grid in `public/`. Run `npm run test:graphics` against the preview to verify rendering, asset loading and switching quality during play.
+
+All three settings show the fine wool nap on the bed and cushions. Zoom in from cue view to see it up close. Run `npm run test:cloth` to check the texture and its stability during fine aiming.
 
 After changing the room or lights, run `npm run bake` with a C++17 compiler, then `npm run test:lighting`. This renders the same camera with and without indirect light and sconces and saves the comparison view in `.check/lighting.png`. Use `BASIC=1 npm run smoke` to exercise the fallback.
 

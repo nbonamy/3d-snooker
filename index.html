@@ -148,7 +148,7 @@
         <button id="restart" class="gold">New frame</button>
       </section>
       <section id="options" hidden>
-        <svg id="shotPreview" viewBox="0 0 360 128" aria-hidden="true">
+        <svg id="shotPreview" viewBox="0 0 360 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
             <radialGradient id="pool"><stop stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-opacity=".21"/></radialGradient>
             <radialGradient id="polish" cx=".35" cy=".2" r=".8">
@@ -181,6 +181,11 @@
         <fieldset>
           <legend>Cloth colour</legend>
           <div class="choices" id="cloth"></div>
+        </fieldset>
+        <fieldset id="graphics">
+          <legend>Graphics quality</legend>
+          <div class="choices" id="quality"></div>
+          <p id="effects" aria-live="polite"></p>
         </fieldset>
         <button id="doneOptions" class="gold">Done</button>
       </section>

@@ -1,4 +1,4 @@
-import { setupMenu } from './menu.js'
+import { readOptions, setupMenu } from './menu.js'
 import { makeView } from './view.js'
 import { Simulation, preview, strike, launchSpeed, R, guideLengths } from './physics.js'
 import { Frame, names } from './frame.js'
@@ -19,7 +19,8 @@ const modalOpen = () => dialog.open || $('library').open || $('replays').open ||
   $('lobby').open || $('frameOver').open
 let saved, match, offline
 let frame = new Frame()
-const view = await makeView(canvas, frame.balls)
+const options = readOptions()
+const view = await makeView(canvas, frame.balls, options.quality)
 const home = { zoom: 1, yaw: 0, pitch: 0, panX: 0, panY: 0 }
 const defaultCueHeight = 0.28
 const state = { ...home, cueHeight: defaultCueHeight, angle: -0.0492, tip: { x: 0, y: 0 }, mode: 0 }
@@ -33,9 +34,10 @@ let sim,
   last = 0,
   previousMode
 let guides
-const { openMenu, level, matchLevel } = setupMenu((difficulty, colour) => {
+const { openMenu, level, matchLevel } = setupMenu(options, (difficulty, colour, quality) => {
   guides = guideLengths[difficulty]
   view.setCloth(colour)
+  view.setQuality(quality)
   dirty = true
 })
 if (!guides) aim(neutralAim())

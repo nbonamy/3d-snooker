@@ -1,6 +1,7 @@
 uniform vec3 uBalls[22],uPaint[22];
 uniform vec4 uStick,uMark;
 uniform vec3 uZone,uLine,uCloth;
+uniform sampler2D uBaize;
 uniform vec4 uPaths[6]; // white xy, object ball zw
 uniform float uGuide;
 uniform vec2 uStops;
@@ -15,6 +16,16 @@ float fibre(vec2 p){
   return mix(mix(grain(i),grain(i+vec2(1,0)),f.x),mix(grain(i+vec2(0,1)),grain(i+1.),f.x),f.y);
 }
 float stroke(float d,float w,float aa){return 1.-smoothstep(w-aa,w+aa,abs(d));}
+// Sample in table metres. Fine raised fibres merge into soft clumps at
+// grazing angles, with a slight change in sheen looking against the nap.
+float wool(vec3 p,vec3 eye,bool bed){
+  vec2 q=p.xz;
+  if(!bed)q=abs(p.x)-.889>abs(p.z)-1.7845?vec2(abs(p.x)-p.y,p.z):vec2(abs(p.z)-p.y,p.x);
+  float fine=texture(uBaize,q*vec2(4.15,3.8)).r-.5;
+  float tufts=texture(uBaize,mat2(1.54,.21,-.21,1.54)*q+.36).r-.5;
+  float pile=texture(uBaize,mat2(.31,-.18,.18,.31)*q+.73).r-.5;
+  return 1.035+.59*fine+.31*tufts+.11*pile+.022*eye.z;
+}
 float lineTo(vec2 a,vec2 b,vec2 p,float w,float aa){
   vec2 v=b-a;
   float t=clamp(dot(p-a,v)/max(dot(v,v),.0000001),0.,1.);
@@ -124,6 +135,7 @@ vec3 lacquer(vec3 p,vec3 n,vec3 eye,vec3 base,float pool){
 }
 // Both hearths face the table. Work in metres from the centre of the fuel bed.
 uniform sampler2D uFire;
+uniform bool uFlames;
 uniform vec4 uFrames; // three flame indices and time in seconds
 uniform float uFireLight;
 
@@ -157,6 +169,7 @@ vec3 hearth(vec3 p,vec3 eye){
   float glow=exp(-5.*back.x*back.x-8.*abs(back.y));
   vec3 radiance=vec3(.006,.002,.001)+vec3(.44,.063,.008)*glow*
     (.62+.45*fibre(brick*7.)-.37*mortar)*uFireLight;
+  if(!uFlames)return radiance;
 
   radiance+=flame(o,ray,-.074,vec2(.023,-.082),vec2(.62,.67),uFrames.x);
   radiance+=flame(o,ray, .022,vec2(-.19,-.106),vec2(-.47,.53),uFrames.y);
@@ -202,11 +215,11 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
   bool aiming=marked && dot(uStick.zw,uStick.zw)>.5;
   vec3 gold=vec3(1.7,.91,.16);
   vec3 mint=vec3(.23,1.42,.95);
-  if(marked && id==16. && uZone.x>.889 && distance(p.xz,uZone.xy)<.115){
+  if(marked && id==16. && uZone.x>.889 && distance(p.xz,uZone.xy)<.165){
     rgb=mint*(.38+.53*max(0.,n.y));
     return true;
   }
-  if(marked && id==16. && distance(p.xz,uMark.zw)<.115){
+  if(marked && id==16. && distance(p.xz,uMark.zw)<.165){
     rgb=gold*(.38+.53*max(0.,n.y));
     return true;
   }
@@ -217,11 +230,13 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
 #ifdef SURFACE_HDR
     rgb+=albedo*indirectLight(p+n*.06,atlasUV)*.22;
 #endif
+    // The lip blocks more of the overhead light as the ball drops.
+    float centreHeight=p.y-.02625*n.y;
+    rgb*=mix(.006,1.,smoothstep(-.07,.022,centreHeight));
     return true;
   }
   if(bed||id==15.){
-    float felt=grain(floor(p.xz*2100.+p.y*1900.));
-    float nap=.88+.16*felt+.079*grit+.035*fibre(p.xz*21.)+.037*fibre(p.xz*5.);
+    float nap=wool(p,eye,bed);
     float edge=min(.889-at.x,1.7845-at.y);
     float ambient=bed?(.36+.64*smoothstep(-.004,.08,edge)):(.45+.49*max(n.y,0.)+.135*eye.y);
     vec3 tint=bed?uCloth:.925*uCloth+vec3(.007,.001,.02);
@@ -288,6 +303,43 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
     rgb=vec3(.011,.005,.003)*charred+vec3(1.66,.196,.011)*(cracks+.18*pow(max(0.,n.y),5.))*(.24+.76*max(n.y,0.));
     return true;
   }
+  if(id==22.){
+    // A felt lip, with glimpses of crossed net cords down in the shadow.
+    float depth=max(0.,-p.y);
+    vec2 weave=uv.x*14.+vec2(1.,-1.)*depth*34.;
+    vec2 d=abs(fract(weave)-.5);
+    float cord=stroke(min(d.x,d.y),.074,clamp(fwidth(weave.x)+depth,.025,.42));
+    float open=smoothstep(.006,.013,depth)*(1.-smoothstep(.01,.048,depth));
+    rgb=vec3(.0015,.0011,.001)+uCloth*.114*(1.-smoothstep(.0,.008,depth));
+    rgb+=vec3(.065,.044,.026)*open*(.14+.43*cord);
+    return true;
+  }
+  if(id==16.||id==23.){
+    float rough=.44;
+    if(id==16.){
+      // Recessed stitching follows the rolled edge and fades at distance.
+      float dv=clamp(fwidth(uv.y)*.55,.001,.12);
+      float along=uv.x*(at.y<1.?34.:46.);
+      float thread=stroke(fract(along)-.5,.32,.11)*(1.-smoothstep(.34,.95,fwidth(along)));
+      albedo*=.91+.18*fibre(uv*vec2(111.,53.))+.16*(texture(uBaize,uv*vec2(2.,1.)).r-.5);
+      albedo*=1.-.4*stroke(uv.y-.477,.012,dv)-.2*stroke(uv.y-.33,.006,dv);
+      albedo+=vec3(.51,.32,.16)*thread*stroke(uv.y-.477,.006,dv);
+      albedo*=.3+.7*smoothstep(-.05,.044,p.y);
+    }else{
+      vec2 grainDir=at.x-.889>at.y-1.7845?p.zx:p.xz;
+      vec2 centre=at.y<1.?vec2(.941,0.):vec2(.924,1.8195);
+      float contact=smoothstep(.0,.046,distance(centre,at)-(at.y<1.?.076:.117));
+      albedo*=(.73+.22*fibre(grainDir*vec2(40.,480.))+.18*sin(67.*(p.x+p.z)))*(.66+.62*contact);
+      rough=.31;
+    }
+#ifdef SURFACE_HDR
+    rgb=albedo*indirectLight(p+n*.06,atlasUV)+fixtureLight(p,n,eye,albedo,vec3(.044),rough);
+    if(id==23.)rgb+=albedo*(.15+.53*pow(1.-abs(n.y),3.));
+    return true;
+#else
+    if(id==23.)albedo*=1.24+.32*pow(1.-abs(n.y),3.);
+#endif
+  }
 #ifdef SURFACE_HDR
   // Leave the room and rails to the engine's lightmap, probes and fixtures.
   if(id!=12. && id!=13.)return false;
@@ -302,7 +354,7 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
     float w=fibre(q*vec2(3.,68.))+.4*fibre(q*vec2(21.,375.));
     albedo*=.57+.56*w+.13*sin(q.y*660.+w*8.);
   }
-  if((id==16.||id==17.||id==19.))albedo*=.87+.28*grit;
+  if(id==17.||id==19.)albedo*=.87+.28*grit;
   if(id==10.){
     vec2 cell=fract(vec2(p.x+p.z,p.x-p.z)*4.)-.5;
     float motif=stroke(length(cell),.069,.02)+stroke(abs(cell.x)+abs(cell.y)-.45,.025,.02);

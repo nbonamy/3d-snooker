@@ -3,10 +3,17 @@ import { surfacePlan } from '@nbonamy/3d/engine/render/mapped.js'
 import { assets, atlasSize, probes, lighting, rendering, hearthIndex } from './lighting.js'
 import * as T from 'three'
 import { makeFire } from './fire.js'
+import { baizeMap } from './baize.js'
 import { leatherMap } from './leather.js'
 import { buildModel, colours } from './model.js'
 import { R } from './physics.js'
 import fragment from './club.glsl?raw'
+
+const profiles = {
+  high: { mode: 'auto', density: 2, pixels: 4e6, fire: true },
+  medium: { mode: 'auto', density: 1.25, pixels: 2e6 },
+  low: { mode: 'basic', density: 1, pixels: 1e6 },
+}
 
 // The original Git pin predates rendering.materials.shader. Keep the same
 // surface lighting on its merged geometry when running without the link.
@@ -32,17 +39,15 @@ function pinnedRenderer(scene, uniforms) {
     scene.renderer.render(world, scene.camera)
   }
 }
-export async function makeView(canvas, balls) {
+export async function makeView(canvas, balls, initialQuality = 'high') {
   const supportsShader = 'custom' in surfacePlan({})
-  const engine = createEngine(canvas, {
-    mode: supportsShader ? 'auto' : 'basic',
-    rendererOptions: { antialias: true },
-  })
   const cue = { x: 0, z: 0 },
     parts = balls.map((b) => ({ ...b }))
-  const fire = await makeFire()
   const uniforms = {
-    ...fire.uniforms,
+    uFire: { value: null },
+    uFlames: { value: false },
+    uFrames: { value: new T.Vector4() },
+    uFireLight: { value: 0.3 },
     uBalls: { value: balls.map(() => new T.Vector3()) },
     uPaint: { value: balls.map((o) => new T.Vector3(...colours[o.value])) },
     uStick: { value: new T.Vector4() },
@@ -53,22 +58,87 @@ export async function makeView(canvas, balls) {
     uStops: { value: new T.Vector2() },
     uPaths: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
     uCloth: { value: new T.Vector3(0.008, 0.313, 0.105) },
+    uBaize: { value: baizeMap() },
   }
-  const scene = await engine.load({
-    build: () => buildModel(parts, cue),
-    textures: { hide: leatherMap() },
-    assets,
-    atlasSize,
-    probes,
-    lighting,
-    aperture: 0,
-    environment: { center: [0, 0.54, 0], exclude: 0.45, resolution: 128 },
-    rendering: { ...rendering, materials: { ...rendering.materials, shader: { fragment, uniforms } } },
-  })
-  const { camera, model } = scene
-  const drawScene = scene.uniforms.uBalls ? scene.render : pinnedRenderer(scene, uniforms)
+  let engine, scene, camera, model, drawScene, fire, quality, requested
+  let loading = false, lastMode, lastState, redraw, idleSamples, lastTime
+
+  // Only Low changes the rendering pipeline. Keep the same canvas and the
+  // game's live ball and camera state when replacing the engine instance.
+  async function loadRenderer(mode) {
+    const basic = mode === 'basic'
+    const next = createEngine(canvas, { mode, rendererOptions: { antialias: true } })
+    // Both renderers use the same context. Invalidate cached GL state so
+    // the current one can keep drawing while the next loads the lightmaps.
+    scene?.renderer.resetState()
+    const materials = basic ? {} : rendering.materials
+    const world = {
+      build: () => buildModel(parts, cue),
+      textures: basic ? {} : { hide: leatherMap() },
+      assets,
+      atlasSize,
+      probes,
+      lighting,
+      aperture: 0,
+      environment: { center: [0, 0.54, 0], exclude: 0.45, resolution: 128 },
+      rendering: { ...rendering, materials: { ...materials, shader: { fragment, uniforms } } },
+    }
+    let nextScene
+    try {
+      nextScene = await next.load(world)
+    } catch (error) {
+      next.dispose()
+      if (basic) throw error
+      console.warn('Room lighting unavailable, using basic rendering.', error)
+      if (!scene) await loadRenderer('basic')
+      return
+    }
+    if (engine) {
+      uniforms.uBaize.value.dispose()
+      engine.dispose()
+      nextScene.renderer.resetState()
+    }
+    engine = next
+    scene = nextScene
+    camera = scene.camera
+    model = scene.model
+    drawScene = scene.uniforms.uBalls ? scene.render : pinnedRenderer(scene, uniforms)
+    lastMode = undefined
+    for (const pos of uniforms.uBalls.value) pos.setScalar(NaN)
+  }
+  async function setQuality(value) {
+    requested = value
+    if (loading || quality === value) return
+    loading = true
+    try {
+      // Rapid keyboard changes may arrive while the room assets are loading.
+      while (requested !== quality) {
+        const next = requested
+        let animation
+        if (profiles[next].fire) {
+          try { animation = await makeFire() }
+          catch (error) { console.warn('Fire texture unavailable, using embers.', error) }
+          if (requested !== next) {
+            animation?.texture.dispose()
+            continue
+          }
+        }
+        fire?.texture.dispose()
+        if (!scene || (supportsShader && profiles[next].mode !== profiles[quality].mode))
+          await loadRenderer(supportsShader ? profiles[next].mode : 'basic')
+        fire = animation
+        uniforms.uFlames.value = !!fire
+        uniforms.uFire.value = fire?.texture ?? null
+        quality = next
+        resize()
+      }
+    } finally {
+      loading = false
+    }
+  }
   function render(t) {
-    const flicker = fire.update(t)
+    const flicker = fire ? fire.update(uniforms.uFrames.value, t) : 0.3
+    uniforms.uFireLight.value = flicker
     if (scene.mode === 'hdr') {
       for (let i = hearthIndex; i < hearthIndex + 2; i++) {
         const color = rendering.lighting.fixtures.lights[i].color
@@ -83,19 +153,15 @@ export async function makeView(canvas, balls) {
     drawScene(t)
     camera.updateProjectionMatrix()
     if (canvas.dataset.renderer !== scene.mode) canvas.dataset.renderer = scene.mode
+    if (canvas.dataset.quality !== quality) canvas.dataset.quality = quality
   }
   function resize() {
-    scene.resize(
-      innerWidth,
-      innerHeight,
-      Math.min(
-        Math.max(devicePixelRatio, scene.mode === 'hdr' ? 1.5 : 1),
-        2,
-        Math.sqrt(4e6 / (innerWidth * innerHeight)),
-      ),
-    )
+    const { density: limit, pixels } = profiles[quality]
+    const density = Math.max(devicePixelRatio, scene.mode === 'hdr' ? 1.5 : 1)
+    scene.resize(innerWidth, innerHeight, Math.min(density, limit, Math.sqrt(pixels / (innerWidth * innerHeight))))
+    redraw = true
   }
-  resize()
+  await setQuality(initialQuality)
   const rotation = new T.Quaternion(),
     matrix = new T.Matrix4(),
     target = new T.Vector3(),
@@ -104,8 +170,10 @@ export async function makeView(canvas, balls) {
     ray.setFromCamera({ x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight }, camera)
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -R), new T.Vector3())
   }
-  let lastMode
   function draw(state, t) {
+    lastState = state
+    redraw = false
+    lastTime = t
     const { balls, angle, guide, mode, zoom, yaw, pitch, tip, pull } = state
     const a = balls[0],
       aspect = camera.aspect
@@ -214,10 +282,22 @@ export async function makeView(canvas, balls) {
       }
     }
     render(t)
+    idleSamples = scene.mode === 'hdr' && mode !== 2 ? 10 : 0
+  }
+  function idle(t) {
+    if (redraw && lastState) return draw(lastState, t)
+    if (fire) return render(t)
+    // Let temporal antialiasing settle at a fixed time, then leave the
+    // canvas untouched until input or motion changes the table.
+    if (idleSamples > 0) {
+      idleSamples--
+      render(lastTime)
+    }
   }
   function setCloth(rgb) {
     uniforms.uCloth.value.fromArray(rgb)
     scene.reset()
+    redraw = true
   }
-  return { draw, resize, ground, idle: render, setCloth, scene }
+  return { draw, resize, ground, idle, setCloth, setQuality, get scene() { return scene } }
 }

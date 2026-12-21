@@ -509,7 +509,22 @@ dd {
   background: linear-gradient(140deg, #fff2, transparent 47%, #0003), var(--swatch);
   box-shadow: inset 0 0 0 1px #fff2, 0 2px 6px #0005;
 }
-#assistance { font-size: 13px; margin: 8px 0 0 }
+#quality { grid-template-columns: repeat(3, 1fr) }
+#assistance, #effects { font-size: 13px; margin: 8px 0 0 }
+@media (max-height: 780px) {
+  #options fieldset { margin-top: 12px }
+  #options .gold { margin-top: 14px }
+  #shotPreview { max-height: 90px }
+}
+@media (max-height: 700px) {
+  #settings:has(#options:not([hidden])) { padding-block: 6px 16px }
+  #settings:has(#options:not([hidden])) #menuTitle { font-size: 30px; margin: 0 0 10px }
+  #assistance, #effects { font-size: 12px; line-height: 1.3; margin-top: 6px }
+}
+@media (max-height: 650px) {
+  #shotPreview { display: none }
+  #options fieldset { margin-top: 8px }
+}
 @media (max-height: 550px) and (min-width: 560px) {
   #settings { width: min(720px,94vw); padding: 6px 20px 16px }
   #menuTitle { font-size: 30px; margin: 0 0 12px }
@@ -523,12 +538,17 @@ dd {
   #controls dl { gap: 6px 10px; font-size: 13px; grid-template-columns: max-content auto }
   #controls dl:first-child { grid-row: span 2 }
   #controls h3 { margin: 0; padding: 0; border: 0 }
-  #options { grid-template-columns: 36% 1fr; align-items: center; row-gap: 12px }
+  #shotPreview { display: block }
+  #options { grid-template-columns: 40% 1fr; align-items: center; row-gap: 8px }
   #options fieldset { margin: 0; grid-column: 2 }
-  #options .gold { grid-column: 1; grid-row: 2; margin: 0; height: 44px }
-  #assistance { line-height: 1.3 }
+  #options #graphics { grid-column: 1; grid-row: 2 }
+  #options .gold { grid-column: 1 / -1; margin: 0; height: 44px }
   .choices label { font-size: 12px }
-
+}
+@media (max-height: 430px) and (min-width: 560px) {
+  #shotPreview { display: none }
+  #options #graphics { grid-row: 1 }
+  #options .gold { grid-column: 1; grid-row: 2 }
 }
 dialog .gold {
   margin-top: 24px;
@@ -949,9 +969,11 @@ nav .mode {
   #cancelRoom { margin-top: 0 }
 }
 @media (max-height: 360px) {
-  #settings { padding-block: 4px 10px }
+  #settings, #settings:has(#options:not([hidden])) { padding-block: 4px 10px }
   #menuTitle { margin-bottom: 6px }
   #rules { font-size: 13px; margin-bottom: 8px }
   .menuRow { min-height: 44px }
   #menuHome { row-gap: 4px }
+  #options { column-gap: 14px; row-gap: 2px }
+  #options legend { margin-bottom: 5px }
 }
