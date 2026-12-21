@@ -50,6 +50,10 @@
         </div>
       </div>
       <nav>
+        <button class="glass mode" id="computer" title="Play vs Computer" aria-label="Play vs Computer">
+          <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/><circle cx="12" cy="10.5" r="2.5"/></svg>
+          <span>Computer</span>
+        </button>
         <button class="glass mode" id="online" title="Play online" aria-label="Play online">
           <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1"/></svg>
           <span>Online</span>
@@ -123,6 +127,10 @@
         </button>
       </div>
     </footer>
+    <button id="fastForward" class="glass" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg>
+      <span>Fast forward</span>
+    </button>
     <div id="reviewShot" class="glass" hidden>
       <b id="verdict" role="status"></b>
       <button id="retryShot">Retry</button>
@@ -143,6 +151,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15h8"/></svg>
           Controls
         </button>
+        <button id="menuComputer" class="menuRow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/><circle cx="12" cy="10.5" r="2.5"/></svg>
+          Play vs Computer
+        </button>
         <button id="menuOnline" class="menuRow">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1"/></svg>
           Play online
@@ -153,6 +165,36 @@
           <button id="menuReplay" class="secondary">Replay breaks</button>
         </div>
         <button id="restart" class="gold">New frame</button>
+      </section>
+      <section id="computerSetup" hidden>
+        <fieldset>
+          <legend>Opponent</legend>
+          <div class="choices" id="opponents">
+            <label>
+              <input type="radio" name="opponent" value="Casual">
+              <i style="--ball: #ef202a"></i>
+              <b>Casual</b><span>Goes for pots and leaves chances.</span>
+            </label>
+            <label>
+              <input type="radio" name="opponent" value="Club" checked>
+              <i style="--ball: #2264d6"></i>
+              <b>Club</b><span>Plays for position and builds breaks.</span>
+            </label>
+            <label>
+              <input type="radio" name="opponent" value="Expert">
+              <i style="--ball: #101015"></i>
+              <b>Expert</b><span>Plans ahead and looks for snookers.</span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Who breaks?</legend>
+          <div class="choices" id="breaker">
+            <label><input type="radio" name="breaker" value="0" checked>You</label>
+            <label><input type="radio" name="breaker" value="1">Computer</label>
+          </div>
+        </fieldset>
+        <button id="startComputer" class="gold">Start frame</button>
       </section>
       <section id="options" hidden>
         <svg id="shotPreview" viewBox="0 0 360 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

@@ -477,7 +477,7 @@ dd {
 #currentOptions { color: #cec1ae; font-size: 13px; margin-left: auto }
 #menuOptions::after { margin-left: 0 }
 .menuRow:hover, .menuRow:focus-visible { color: var(--gold) }
-#controls h3, #options legend {
+#controls h3, #settings legend {
   margin: 20px 0 10px;
   padding: 0;
   color: var(--gold);
@@ -493,7 +493,7 @@ dd {
   border-radius: 11px;
   box-shadow: inset 0 0 14px #0005, 0 1px 0 #fff2;
 }
-#options fieldset { border: none; padding: 0; margin: 20px 0 0; min-width: 0 }
+#settings fieldset { border: none; padding: 0; margin: 20px 0 0; min-width: 0 }
 .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px }
 .choices label {
   position: relative;
@@ -525,6 +525,67 @@ dd {
 }
 #quality { grid-template-columns: repeat(3, 1fr) }
 #assistance, #effects { font-size: 13px; margin: 8px 0 0 }
+#computerSetup legend { margin-top: 0 }
+#opponents { grid-template-columns: 1fr; gap: 9px }
+#opponents label {
+  grid-template-columns: 28px 1fr 16px;
+  justify-items: start;
+  padding: 14px;
+  gap: 3px 12px;
+  text-align: left;
+}
+#opponents b { font-size: 16px; color: #fff7e6 }
+#opponents label:has(:checked) b { color: var(--gold) }
+#opponents label::after {
+  content: '';
+  grid-area: 1 / 3 / 3;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #fff4;
+  border-radius: 50%;
+}
+#opponents label:has(:checked)::after {
+  border-color: var(--gold);
+  background: radial-gradient(circle, var(--gold) 40%, transparent 46%);
+}
+#opponents span { grid-column: 2; color: #cec1ae; font-size: 12px }
+#opponents i {
+  grid-row: span 2;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 20% 11% at 38% 18%, #fff, transparent),
+    radial-gradient(circle at 42% 20%, #fff4, transparent 38%, #000b 82%), var(--ball);
+  box-shadow: inset 0 1px 2px #fff3, 0 3px 5px #0009;
+}
+#breaker { grid-template-columns: 1fr 1fr }
+#fastForward {
+  display: flex;
+  position: fixed;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  right: var(--pad);
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 24px;
+  color: var(--gold);
+}
+#fastForward[aria-pressed=true] { background: var(--gold); color: #241609 }
+canvas[data-quality="low"] ~ #fastForward { backdrop-filter: none }
+canvas.spectating { cursor: grab }
+@media (max-width: 380px) {
+  #opponents label { gap: 2px 8px; padding: 9px }
+  #opponents span { font-size: 11px }
+}
+@media (max-height: 640px) and (max-width: 559px) {
+  #settings { padding-block: 4px 12px }
+  #settings #menuTitle { font-size: 30px; margin-bottom: 8px }
+  #rules { font-size: 13px; margin-bottom: 12px }
+  #settings .menuRow { min-height: 44px }
+  #computerSetup fieldset { margin-top: 12px }
+  #computerSetup .gold { margin-top: 14px }
+}
 @media (max-height: 780px) {
   #options fieldset { margin-top: 12px }
   #options legend { margin-top: 0 }
@@ -545,11 +606,16 @@ dd {
   #menuTitle { font-size: 30px; margin: 0 0 12px }
   #menuHome, #options, #controls { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px }
   #rules { grid-column: span 2; margin-bottom: 12px }
-  #menuOptions, #modes { grid-row: 2 }
-  #menuControls, #menuHome #restart { grid-row: 3 }
-  #modes, #menuHome #restart { grid-column: 2; align-self: center; margin: 0 }
+  #menuHome:has(#concede:not([hidden])) #menuControls { grid-column: 1 }
+  #modes, #menuHome #restart { align-self: center; margin: 0 }
   #menuHome #restart { height: 46px }
   #modes .secondary { margin-top: 0; padding: 10px 3px; min-height: 44px }
+  #computerSetup { display: grid; grid-template-columns: 3fr 2fr; gap: 12px 20px; align-items: center }
+  #computerSetup fieldset { margin: 0 }
+  #computerSetup fieldset:first-child { grid-row: span 2 }
+  #computerSetup .gold { margin: 0; align-self: end }
+  #opponents label { padding: 8px 12px }
+  #fastForward { bottom: 8px }
   #controls dl { gap: 6px 10px; font-size: 13px; grid-template-columns: max-content auto }
   #controls dl:first-child { grid-row: span 2 }
   #controls h3 { margin: 0; padding: 0; border: 0 }
@@ -746,19 +812,26 @@ nav .mode {
 #choices b { font-size: 16px }
 #choices span { font-size: 13px; color: #e0d9ce; line-height: 1.45 }
 #choices small { margin-top: auto; padding-top: 4px; color: var(--gold) }
-@media (min-width: 1280px) and (max-width: 1450px) {
+@media (min-width: 1280px) and (max-width: 1740px) {
   nav { gap: 6px }
   nav .mode { gap: 6px; padding: 0 10px; font-size: 13px }
   #score { padding: 0 16px; gap: 12px }
+}
+@media (min-width: 1280px) and (max-width: 1519px) {
+  nav .mode svg { display: none }
+  nav .mode { padding-inline: 8px }
 }
 @media (max-width: 1279px) {
   nav .mode { padding: 0; width: 43px }
   nav .mode span { display: none }
 }
-@media (max-width: 1040px) {
+@media (max-width: 1150px) {
   nav { gap: 5px }
   nav .glass { width: 36px; height: 36px }
   #score { padding: 0 12px; gap: 8px }
+}
+@media (max-width: 920px) and (min-width: 841px), (max-width: 550px) {
+  #computer { display: none }
 }
 @media (max-width: 780px) {
   #session { padding: 0 12px; gap: 8px; font-size: 12px; height: 38px }
@@ -783,9 +856,9 @@ nav .mode {
 }
 @media (max-width: 420px) {
   #online { display: none }
-  #board:has(#score.online) { max-width: calc(100% - 84px) }
-  #score.online ~ #visit { gap: 5px; justify-content: flex-start }
-  #score.online ~ #visit .sep { margin: 0 2px }
+  #board:has(#score.named) { max-width: calc(100% - 84px) }
+  #score.named ~ #visit { gap: 5px; justify-content: flex-start }
+  #score.named ~ #visit .sep { margin: 0 2px }
 }
 @media (max-width: 375px) {
   :root { --pad: 8px }
@@ -906,7 +979,7 @@ nav .mode {
 
 /* Online frames */
 #turn { color: var(--gold); margin-left: 5px }
-#score.online > span > b:first-child { display: none }
+#score.named > span > b:first-child { display: none }
 #lobby, #frameOver { width: min(390px, 94vw) }
 #closeLobby {
   float: right;
@@ -969,6 +1042,7 @@ nav .mode {
 }
 @media (max-height: 550px) and (min-width: 560px) {
   #menuHome #concede { grid-column: 2; grid-row: 2; align-self: center }
+  #menuHome:has(#rules[hidden]) #concede { grid-row: 1 }
 }
 @media (max-height: 480px) and (min-width: 460px) {
   #lobby, #frameOver { width: min(460px,94vw); padding: 10px 22px 14px }
@@ -987,9 +1061,12 @@ nav .mode {
 @media (max-height: 360px) {
   #settings, #settings:has(#options:not([hidden])) { padding-block: 4px 10px }
   #menuTitle { margin-bottom: 6px }
-  #rules { font-size: 13px; margin-bottom: 8px }
+  #rules { font-size: 13px; margin-bottom: 5px }
   .menuRow { min-height: 44px }
   #menuHome { row-gap: 4px }
   #options { column-gap: 14px; row-gap: 2px }
   #options legend { margin-bottom: 5px }
+  #opponents label { padding: 5px 8px; gap: 1px 8px }
+  #opponents span { font-size: 11px }
+  #opponents { gap: 5px }
 }

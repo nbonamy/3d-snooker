@@ -1,6 +1,6 @@
 # Snooker
 
-[Play a frame](https://games.bonamy.fr/snooker/) with a friend online or on the same device. The game runs in a WebGL 2 browser.
+[Play a frame](https://games.bonamy.fr/snooker/) against the computer or with a friend online or on the same device. The game runs in a WebGL 2 browser.
 
 Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin. For precise placement, click the magnifier next to **Cue tip** or tap the white on a touchscreen. Choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
 
@@ -20,6 +20,14 @@ In table view, **⌘-drag** or right-drag to orbit and hold **Shift** with eithe
 On touchscreens, tap the cue ball in the bottom left to enlarge it, then tap or drag to set spin. You can also slide straight from the small ball onto the large one. The crosshairs help you set pure side, follow or draw. Tap **Centre** to reset or **Done** to close.
 
 Pot a red, then a colour. Colours return to their spots until the final clearance from yellow through black. The game infers the chosen colour from first contact. Scoring covers fouls, multiple reds, re-spotting and tied frames. Free balls, referee decisions on misses and replay requests are outside these rules.
+
+## Play vs Computer
+
+Open the game menu and choose **Play vs Computer**. Pick who breaks and an opponent. **Casual** takes chances and leaves openings. **Club** plays for position. **Expert** plans several shots ahead and looks for snookers. Your own aiming guides stay as you set them in **Options**.
+
+Watch the cue line up, drag to orbit in table view, or press **C** to change views. **Fast forward** or Space speeds up the rest of the computer’s visit. Press again to return to normal speed. The game menu pauses play.
+
+**Play again** alternates the break. **Leave match** returns to the frame, drill or replay you were playing. The opponent runs in your browser and uses the same shot physics as you.
 
 ## Play online
 
@@ -79,6 +87,8 @@ npm run preview
 ```
 
 In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:menu` for options and guides, `npm run test:spin` for touch controls, `npm run test:practice` for drills, `npm run test:century` for historic breaks and `npm run test:overhead` for line stability.
+
+`npm run test:frames` plays a seeded computer-versus-computer frame at each level. Set `FRAMES` for more frames per level. With the preview running, `npm run test:computer` checks the controls and plays a full frame against Expert. To exercise every opponent and measure decision time in WebKit, run `npx playwright install webkit` and `WEBKIT=1 FULL=1 npm run test:computer`.
 
 With the local games server and preview running, `npm run test:online` plays both seats in separate browser contexts and exercises room links, turn changes, reconnects and rematches. Set `WEBKIT_GUEST=1` to play against a WebKit guest if Playwright WebKit is installed.
 

@@ -38,7 +38,7 @@ export function setupMenu(settings, onChange) {
   const rules = $('rules').textContent
   let title = 'Game menu'
   function section(id, heading) {
-    for (const page of ['menuHome', 'options', 'controls']) $(page).hidden = page !== id
+    for (const page of ['menuHome', 'options', 'controls', 'computerSetup']) $(page).hidden = page !== id
     $('backToMenu').hidden = id !== 'menuHome'
     $('backToGameMenu').hidden = id === 'menuHome'
     $('menuTitle').textContent = heading
@@ -52,8 +52,12 @@ export function setupMenu(settings, onChange) {
     section('options', 'Options')
     $('options').querySelector(':checked:enabled').focus({ preventScroll: true })
   }
+  $('menuComputer').onclick = () => {
+    section('computerSetup', 'Play vs Computer')
+    $('opponents').querySelector(':checked').focus({ preventScroll: true })
+  }
   $('backToGameMenu').onclick = () => {
-    const button = $('controls').hidden ? 'menuOptions' : 'menuControls'
+    const button = !$('computerSetup').hidden ? 'menuComputer' : $('controls').hidden ? 'menuOptions' : 'menuControls'
     section('menuHome', title)
     $(button).focus({ preventScroll: true })
   }
@@ -112,14 +116,16 @@ export function setupMenu(settings, onChange) {
     $('difficulty').querySelector('[value="' + (value || personalLevel) + '"]').checked = true
     apply()
   }
-  function openMenu(spec, winner, online = false) {
-    title = online ? 'Online frame' : winner !== null ? 'Player ' + (winner + 1) + ' wins' : spec?.name ?? 'Game menu'
+  function openMenu(spec, winner, online = false, opponent) {
+    title = opponent ? 'You vs ' + opponent : online ? 'Online frame' :
+      winner !== null ? 'Player ' + (winner + 1) + ' wins' : spec?.name ?? 'Game menu'
     section('menuHome', title)
-    $('menuOnline').hidden = $('modes').hidden = online
-    $('concede').hidden = !online
-    $('rules').hidden = winner !== null
+    $('menuComputer').hidden = $('menuOnline').hidden = $('modes').hidden = online || !!opponent
+    $('concede').hidden = !online && !opponent
+    $('rules').hidden = !!opponent || winner !== null
     $('rules').textContent = online ? 'The frame continues while this menu is open.' : spec?.task ?? rules
-    $('restart').textContent = online ? 'Leave room' : spec ? 'Return to frame' : winner !== null ? 'Play again' : 'New frame'
+    $('restart').textContent = opponent ? 'Leave match' : online ? 'Leave room' :
+      spec ? 'Return to frame' : winner !== null ? 'Play again' : 'New frame'
     dialog.showModal()
   }
   return { openMenu, level, matchLevel }

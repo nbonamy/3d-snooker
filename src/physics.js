@@ -339,7 +339,7 @@ function outgoing(o, start, blockers, limit) {
 
 // Stationary object balls need no integration. Only copy a ball when the
 // cue ball gets close enough to test the contact impulse.
-export function preview(frame, angle, speed, tip, limits) {
+export function preview(frame, angle, speed, tip, limits, rebounds = 0) {
   if (limits === null) return null
   const [cue, ...objects] = frame.balls
   const p = ball(0, cue.x, cue.z)
@@ -348,8 +348,9 @@ export function preview(frame, angle, speed, tip, limits) {
   // distance once instead of testing every ball at every simulation step.
   // Keep the full set for the curved paths after impact.
   const dx = Math.sin(angle), dz = -Math.cos(angle)
+  // Cushion escapes can change direction. Keep every live ball in that case.
   const candidates = objects.filter(o => !o.down &&
-    Math.abs((o.x - cue.x) * dz - (o.z - cue.z) * dx) <= D + 1e-8)
+    (rebounds || Math.abs((o.x - cue.x) * dz - (o.z - cue.z) * dx) <= D + 1e-8))
   const line = { legal: true }
   while (p.vx || p.vz || p.a || p.b) {
     const n = substeps(Math.hypot(p.vx, p.vz))
@@ -362,7 +363,7 @@ export function preview(frame, angle, speed, tip, limits) {
           z: cue.z + dz * limits.incoming,
           partial: true,
         }
-      if (reachedRail) return { ...line, x: p.x, z: p.z }
+      if (reachedRail && (p.down || rebounds-- <= 0)) return { ...line, x: p.x, z: p.z }
       for (const hit of candidates) {
         if (Math.abs(hit.x - p.x) >= D || Math.abs(hit.z - p.z) >= D) continue
         const q = { ...hit }
