@@ -61,7 +61,7 @@ try {
   assert.ok(result.roll > 0 && result.roll < result.cue / 50, 'Roll should be faint')
   assert.equal(result.idle, 0)
   await page.click('#practice')
-  await page.click('#drill-long')
+  await page.click('#drill-mix')
   await page.click('#shoot')
   await page.waitForTimeout(540)
   await page.click('#sound')

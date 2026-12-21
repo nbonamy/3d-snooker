@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { mixedShots } from './mixed-shots.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
@@ -37,25 +38,40 @@ try {
   await click('practice')
   await capture('drill-picker')
   assert.equal(await page.locator('#choices button').count(), 6)
-  for (const id of ['long', 'blue', 'line', 'tee', 'colours', 'stop']) {
+  assert.match(await text('drill-centre'), /Up to 15 points/)
+  for (const id of ['centre', 'blue', 'line', 'tee', 'colours', 'mix']) {
     await click('drill-' + id)
     await render()
     if (id === 'tee') await capture('t-challenge')
-    if (id !== 'stop') await click('choose')
+    if (id === 'centre') {
+      await capture('centre-line')
+      assert.equal(await text('progress'), '0 / 15')
+      await shoot(32, 0)
+      assert.equal(await text('progress'), '1 / 15', await text('toast'))
+      assert.equal(await text('target'), 'Red')
+    }
+    if (id !== 'mix') await click('choose')
   }
-  await capture('stop-shot')
+  await capture('red-mix')
   await shoot(5, 0)
-  assert.equal(await text('progress'), '0 / 5')
+  assert.equal(await text('progress'), '0 / 10')
   assert.match(await text('toast'), /Try again/)
-  for (const [index, [power, draw]] of [[46, 8], [42, 17], [49, 12], [53, 12], [58, 12]].entries()) {
+  for (const [index, [power, draw]] of mixedShots.entries()) {
+    assert.equal(await text('drillName'), index % 2 ? 'Stop shot' : 'Long red')
+    if (index % 2 === 0) {
+      // Long reds start facing straight up the table. Aim 0.398 rad to either side.
+      await page.evaluate((key) => {
+        for (let i = 0; i < 398; i++) window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+      }, index % 4 ? 'ArrowLeft' : 'ArrowRight')
+    } else if (index === 1) await capture('stop-shot')
     await shoot(power, draw)
-    assert.equal(await text('progress'), (index + 1) + ' / 5', await text('toast'))
+    assert.equal(await text('progress'), (index + 1) + ' / 10', await text('toast'))
   }
   assert.equal(await page.isVisible('#result'), true)
-  assert.match(await text('summary'), /6 shots.*5/)
+  assert.match(await text('summary'), /11 shots.*10/)
   await click('again')
-  assert.equal(await text('progress'), '0 / 5')
-  assert.equal(await text('best'), 'Best 5')
+  assert.equal(await text('progress'), '0 / 10')
+  assert.equal(await text('best'), 'Best 10')
   await click('menu')
   await click('restart')
   await render()
@@ -67,15 +83,15 @@ try {
   await render()
   await click('menu')
   await click('menuPractice')
-  assert.match(await text('drill-stop'), /Best streak · 5/)
+  assert.match(await text('drill-mix'), /Best streak · 10/)
   await capture('drills-phone')
-  await click('drill-line')
+  await click('drill-centre')
   await render()
   await click('choose')
   await click('returnFrame')
   assert.ok(await page.isVisible('#score'))
   assert.deepEqual(errors, [])
-  console.log('Six layouts, retry, five stop shots, replay, personal best, frame resume and mobile passed')
+  console.log('Six layouts, reds-only scoring, retry, ten mixed shots, replay, personal best, frame resume and mobile passed')
 } finally {
   await browser.close()
 }

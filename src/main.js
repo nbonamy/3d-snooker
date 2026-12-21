@@ -60,7 +60,7 @@ function update() {
     $(id).disabled = !!(sim || stroke)
   $('metric').textContent = frame.spec?.reps ? 'Streak' : 'Break'
   if (frame instanceof Drill) {
-    $('drillName').textContent = frame.spec.name
+    $('drillName').textContent = frame.spec.reps?.[frame.progress]?.name ?? frame.spec.name
     $('progress').textContent = frame.progress + ' / ' + frame.goal
     $('best').textContent = 'Best ' + frame.best
   }
@@ -226,7 +226,7 @@ function finish() {
     if (frame.spec.reps) {
       centre()
       drillAim()
-      toast(result)
+      toast(frame.zone ? 'Pot the red and stop the white inside the gold ring.' : result)
       return
     }
   }
@@ -302,7 +302,7 @@ $('advanceShot').onclick = () => frame.shot.final ? replayLibrary(frame.replay) 
 $('choose').onclick = () => frame.shot ? replayLibrary(frame.replay) : library()
 function drillAim() {
   if (!guides) aim(neutralAim())
-  else if (frame.spec.id === 'long') aim(0)
+  else if (frame.spec.id === 'mix' && !frame.zone) aim(0)
   else aimAtTarget()
 }
 function startDrill(game) {

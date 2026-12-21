@@ -6,15 +6,20 @@ function straight(x, z, distance, stop = false) {
   const corner = pockets.find((p) => p.z < 0 && p.x * x > 0)
   const angle = Math.atan2(corner.x - x, z - corner.z)
   const behind = (d) => [x - d * Math.sin(angle), z + d * Math.cos(angle)]
-  return { cue: behind(distance), object: [x, z], zone: stop ? behind(D) : null }
+  return { name: stop ? 'Stop shot' : 'Long red', cue: behind(distance), object: [x, z], zone: stop ? behind(D) : null }
 }
 const row = (n, start, end) => Array.from({ length: n }, (_, i) => [0, start + (end - start) * i / (n - 1)])
+const centreGap = (spots[4][1] - spots[6][1]) / 16
+const redPairs = [[0.61, 0.33], [0.94, 0.47], [1.24, 0.63], [1.63, 0.78], [2.05, 0.96]]
 
 export const drills = [
   {
-    id: 'long', name: 'Long reds', target: 1,
-    task: 'Pot five straight reds from increasing distances.',
-    reps: [0.61, 0.94, 1.24, 1.63, 2.05].map((d, i) => straight(i % 2 ? -0.5 : 0.5, -0.81, d)),
+    id: 'mix', name: 'Reds & stops', target: 1,
+    task: 'Alternate five long reds with five stop shots.',
+    reps: redPairs.flatMap(([long, stop], i) => {
+      const side = i % 2 ? -1 : 1
+      return [straight(0.5 * side, -0.81, long), straight(-0.39 * side, -0.78, stop, true)]
+    }),
   },
   {
     id: 'blue', name: 'Blue cuts', target: 5,
@@ -25,9 +30,10 @@ export const drills = [
     }),
   },
   {
-    id: 'stop', name: 'Stop shots', target: 1,
-    task: 'Pot the red and stop the white inside the gold ring.',
-    reps: [0.33, 0.47, 0.63, 0.78, 0.96].map((d) => straight(0.39, -0.78, d, true)),
+    id: 'centre', name: 'Centre line', redsOnly: true,
+    task: 'Clear all 15 reds between the brown and pink spots.',
+    cue: [0.4, -0.317],
+    reds: row(15, spots[6][1] + centreGap, spots[4][1] - centreGap),
   },
   {
     id: 'colours', name: 'The colours',
@@ -56,13 +62,14 @@ export class Drill extends Frame {
     this.best = best
     this.inHand = false
     this.shots = this.progress = 0
-    this.goal = spec.reps?.length ?? spec.reds.length + 6
+    this.goal = spec.reps?.length ?? spec.reds.length + (spec.redsOnly ? 0 : 6)
     this.on = spec.target ?? (spec.reds.length ? 1 : 2)
     if (spec.reps) this.setup()
     else {
       this.balls[0] = ball(0, ...spec.cue)
       let red = 0
       for (const b of this.balls) {
+        if (spec.redsOnly && b.value > 1) b.down = true
         if (b.value !== 1) continue
         const pos = spec.reds[red++]
         if (pos) Object.assign(b, ball(1, ...pos))
@@ -114,6 +121,9 @@ export class Drill extends Frame {
       this.run++
       this.progress++
       if (!this.complete) this.setup()
+    } else if (this.spec.redsOnly) {
+      this.run += pots.length
+      this.progress += pots.length
     } else {
       super.finish(sim)
       this.progress = this.goal - this.balls.filter((b) => b.value && !b.down).length

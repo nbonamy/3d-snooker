@@ -21,7 +21,7 @@ Pot a red, then a colour. Colours return to their spots until the final clearanc
 
 ## Practice drills
 
-Choose **Practice** or press **D** to pause the frame. Start with Long reds, Blue cuts or Stop shots to practise individual pots. In Stop shots, finish with the centre of the white inside the gold ring. Try The colours, Line-up or T challenge to build a break.
+Choose **Practice** or press **D** to pause the frame. **Reds & stops** alternates five long reds with five stop shots. On a stop shot, leave the centre of the white inside the gold ring. Try **Blue cuts** for angled pots or **Centre line** to clear 15 reds in a row between the brown and pink spots. **The colours**, **Line-up** and **T challenge** use standard break scoring.
 
 A miss restores the balls for another try and ends your streak or break. Best scores are saved in this browser. Use the drill name to switch routines or the game menu to return to the frame.
 

@@ -29,8 +29,9 @@ export function showLibrary(active, start) {
     button.id = 'drill-' + spec.id
     const game = new Drill(spec, record(spec))
     const metric = spec.reps ? 'streak' : 'break'
+    const maxBreak = spec.redsOnly ? game.goal : 27 + 8 * (spec.reds?.length ?? 0)
     const score = game.best ? 'Best ' + metric + ' · ' + game.best
-      : spec.reps ? game.goal + ' shots' : 'Up to ' + (27 + 8 * spec.reds.length) + ' points'
+      : spec.reps ? game.goal + ' shots' : 'Up to ' + maxBreak + ' points'
     button.innerHTML = diagram(game) + `<b>${spec.name}</b><span>${spec.task}</span><small>${score}</small>`
     button.onclick = () => {
       $('library').close()

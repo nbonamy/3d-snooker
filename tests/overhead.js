@@ -47,10 +47,10 @@ try {
         contrast: Math.min(...rows.map(range)),
       }
     }
-    // Long reds starts with a horizontal cue. Sample green on the cloth
+    // The mixed drill starts with a horizontal cue. Sample green on the cloth
     // just below the butt, clear of the shaft and the white lines.
     document.querySelector('#practice').click()
-    document.querySelector('#drill-long').click()
+    document.querySelector('#drill-mix').click()
     render()
     const sample = () => strip(250, 481, 80, 11, true, 1)
     const shaded = sample()
