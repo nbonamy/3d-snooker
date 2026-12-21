@@ -7,6 +7,7 @@ import { hurricane } from '../src/hurricane.js'
 import { hendry } from '../src/hendry.js'
 import { thorburn } from '../src/thorburn.js'
 import { selby } from '../src/selby.js'
+import { murphy } from '../src/murphy.js'
 import { cases } from './replay-cases.js'
 import { D, strike, Simulation, preview, launchSpeed } from '../src/physics.js'
 
@@ -96,6 +97,11 @@ for (const [replay, controls] of cases) {
         assert.ok(shots[i].balls[5].z < -0.8 && pink.z > 0.2)
         assert.ok(Math.hypot(pink.x - filmed.x, pink.z - filmed.z) < 0.08)
         assert.ok(Math.hypot(white.x - game.zone.x, white.z - game.zone.z) < 0.08)
+      }
+      if (replay === murphy && (i === 23 || i === 29)) {
+        assert.equal(whiteRails.length, 1)
+        assert.ok(whiteRails[0] < -0.85, 'screw back off the right cushion')
+        assert.ok(Math.hypot(white.x - game.zone.x, white.z - game.zone.z) < 0.03)
       }
       if (replay === hendry && i === 7) {
         const next = game.continuePlay()

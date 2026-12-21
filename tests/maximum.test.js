@@ -4,6 +4,7 @@ import { maximum } from '../src/maximum.js'
 import { hendry } from '../src/hendry.js'
 import { thorburn } from '../src/thorburn.js'
 import { selby } from '../src/selby.js'
+import { murphy } from '../src/murphy.js'
 import { spots, Simulation, launchSpeed, strike } from '../src/physics.js'
 import { Replay } from '../src/replay.js'
 
@@ -34,7 +35,7 @@ test('the first black in the fastest maximum is off its spot', () => {
   assert.equal(shots[2].balls[6].x, spots[7][0])
 })
 
-for (const { title, shots } of [maximum, hendry, thorburn, selby]) {
+for (const { title, shots } of [maximum, hendry, thorburn, selby, murphy]) {
   test(title + ' · fifteen red-black pairs and the six colours', () => {
     assert.deepEqual(shots.map(s => s.value), [...Array(15).fill([1, 7]).flat(), 2, 3, 4, 5, 6, 7])
     let score = 0
