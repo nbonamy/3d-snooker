@@ -66,11 +66,14 @@ export function setupMenu(onChange) {
   }
   choices('difficulty', levels, 'club')
   choices('cloth', cloths, 'green')
+  const difficultyField = $('difficulty').closest('fieldset')
+  const level = () => $('difficulty').querySelector(':checked').value
+  let personalLevel = level()
   function apply() {
-    const difficulty = $('difficulty').querySelector(':checked').value
+    const difficulty = level()
     const cloth = $('cloth').querySelector(':checked').value
     $('currentOptions').textContent = label(difficulty) + ' · ' + label(cloth)
-    $('assistance').textContent = levels[difficulty]
+    $('assistance').textContent = levels[difficulty] + (difficultyField.disabled ? ' Set by the host.' : '')
     $('shotPreview').style.backgroundColor = cloths[cloth][1]
     $('sampleGuides').style.display = difficulty === 'pro' ? 'none' : ''
     const length = { easy: 100, club: 45, hard: 18 }[difficulty] ?? 0
@@ -82,15 +85,25 @@ export function setupMenu(onChange) {
   apply()
   $('options').onchange = () => {
     const prefs = apply()
+    if (!difficultyField.disabled) personalLevel = prefs.difficulty
+    else prefs.difficulty = personalLevel
     try { localStorage.setItem(key, JSON.stringify(prefs)) } catch { /* Session only. */ }
   }
 
-  return (spec, winner) => {
-    title = winner !== null ? 'Player ' + (winner + 1) + ' wins' : spec?.name ?? 'Game menu'
+  function matchLevel(value) {
+    difficultyField.disabled = !!value
+    $('difficulty').querySelector('[value="' + (value || personalLevel) + '"]').checked = true
+    apply()
+  }
+  function openMenu(spec, winner, online = false) {
+    title = online ? 'Online frame' : winner !== null ? 'Player ' + (winner + 1) + ' wins' : spec?.name ?? 'Game menu'
     section('menuHome', title)
+    $('menuOnline').hidden = $('modes').hidden = online
+    $('concede').hidden = !online
     $('rules').hidden = winner !== null
-    $('rules').textContent = spec?.task ?? rules
-    $('restart').textContent = spec ? 'Return to frame' : winner !== null ? 'Play again' : 'New frame'
+    $('rules').textContent = online ? 'The frame continues while this menu is open.' : spec?.task ?? rules
+    $('restart').textContent = online ? 'Leave room' : spec ? 'Return to frame' : winner !== null ? 'Play again' : 'New frame'
     dialog.showModal()
   }
+  return { openMenu, level, matchLevel }
 }

@@ -30,8 +30,8 @@
       </h1>
       <div id="board">
         <div class="glass" id="score">
-          <span id="one" class="active"><b>P<span>layer </span>1</b></span><strong id="s1">0</strong> <i></i
-          ><strong id="s2">0</strong><span id="two"><b>P<span>layer </span>2</b></span>
+          <span id="one" class="active"><b>P<span>layer </span>1</b><b id="hostName" hidden></b></span><strong id="s1">0</strong> <i></i
+          ><strong id="s2">0</strong><span id="two"><b>P<span>layer </span>2</b><b id="guestName" hidden></b></span>
         </div>
         <div id="session" class="glass" hidden>
           <button id="prevShot" aria-label="Previous shot" hidden>‹</button>
@@ -45,10 +45,15 @@
         <div id="visit">
           <i id="ball"></i><b id="target">Red</b><i class="sep"></i><span id="metric">Break</span> <b id="run">0</b>
           <span id="best" hidden></span>
+          <span id="turn" role="status" hidden></span>
           <a id="footage" target="_blank" rel="noopener noreferrer" hidden>Watch ↗</a>
         </div>
       </div>
       <nav>
+        <button class="glass mode" id="online" title="Play online" aria-label="Play online">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1"/></svg>
+          <span>Online</span>
+        </button>
         <button class="glass mode" id="practice" title="Practice drills (D)" aria-label="Practice drills">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
           <span>Practice</span>
@@ -118,7 +123,7 @@
     </div>
     <dialog id="settings" aria-labelledby="menuTitle">
       <form method="dialog"><button aria-label="Close">×</button></form>
-      <a id="backToMenu" href="/3d-games/"><span aria-hidden="true">←</span> Back to game selection</a>
+      <a id="backToMenu" href="/"><span aria-hidden="true">←</span> Back to game selection</a>
       <button id="backToGameMenu" hidden><span aria-hidden="true">←</span> Game menu</button>
       <h2 id="menuTitle">Game menu</h2>
       <section id="menuHome">
@@ -131,6 +136,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15h8"/></svg>
           Controls
         </button>
+        <button id="menuOnline" class="menuRow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1"/></svg>
+          Play online
+        </button>
+        <button id="concede" class="secondary" hidden>Concede frame</button>
         <div id="modes">
           <button id="menuPractice" class="secondary">Practice drills</button>
           <button id="menuReplay" class="secondary">Replay breaks</button>
@@ -190,6 +200,35 @@
           <dt>Table view</dt><dd>⌘-drag or right-drag to orbit. Hold Shift to pan.</dd>
         </dl>
       </section>
+    </dialog>
+    <dialog id="lobby" aria-labelledby="lobbyTitle">
+      <button id="closeLobby" aria-label="Close">×</button>
+      <h2 id="lobbyTitle">Play online</h2>
+      <div id="roomSetup">
+        <label for="initials">Your initials <span>Optional</span></label>
+        <input id="initials" type="text" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="gold" id="createRoom">Create room</button>
+        <div id="roomDivider">or</div>
+        <label for="inviteCode">Room code</label>
+        <div id="joinRow">
+          <input id="inviteCode" type="text" placeholder="6 letters or digits" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="secondary" id="joinRoom">Join room</button>
+        </div>
+      </div>
+      <div id="waitingRoom" hidden>
+        <p>Share this code or send an invite link.</p>
+        <strong id="roomCode"></strong>
+        <button class="gold" id="copyInvite">Copy invite link</button>
+      </div>
+      <p id="roomStatus" role="status" hidden></p>
+      <button id="cancelRoom" hidden>Cancel</button>
+    </dialog>
+    <dialog id="frameOver" aria-labelledby="matchTitle">
+      <h2 id="matchTitle"></h2>
+      <p id="matchScore"></p>
+      <p id="matchStatus" role="status"></p>
+      <button class="gold" id="rematch">Play again</button>
+      <button class="secondary" id="leaveRoom">Leave room</button>
     </dialog>
     <dialog id="library" aria-labelledby="drillsTitle">
       <form method="dialog"><button aria-label="Close">×</button></form>

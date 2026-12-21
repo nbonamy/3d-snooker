@@ -552,13 +552,6 @@ dialog .gold {
   }
 }
 @media (max-width: 780px) {
-  h1 {
-    font-size: 0;
-    gap: 0;
-  }
-  h1 svg {
-    width: 28px;
-  }
   #score {
     font-size: 12px;
     height: 42px;
@@ -595,7 +588,7 @@ dialog .gold {
     display: none;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 840px) {
   h1 {
     display: none;
   }
@@ -606,6 +599,8 @@ dialog .gold {
   nav {
     margin-left: auto;
   }
+}
+@media (max-width: 700px) {
   #sound {
     display: none;
   }
@@ -715,11 +710,16 @@ nav .mode {
 #choices b { font-size: 16px }
 #choices span { font-size: 13px; color: #e0d9ce; line-height: 1.45 }
 #choices small { margin-top: auto; padding-top: 4px; color: var(--gold) }
-@media (max-width: 1220px) {
+@media (min-width: 1280px) and (max-width: 1450px) {
+  nav { gap: 6px }
+  nav .mode { gap: 6px; padding: 0 10px; font-size: 13px }
+  #score { padding: 0 16px; gap: 12px }
+}
+@media (max-width: 1279px) {
   nav .mode { padding: 0; width: 43px }
   nav .mode span { display: none }
 }
-@media (max-width: 920px) {
+@media (max-width: 1040px) {
   nav { gap: 5px }
   nav .glass { width: 36px; height: 36px }
   #score { padding: 0 12px; gap: 8px }
@@ -741,9 +741,15 @@ nav .mode {
   #choices svg { max-height: 65px }
   #returnFrame, #exitReplay { margin-top: 9px; padding: 10px }
 }
-@media (max-width: 440px) {
+@media (max-width: 500px) {
   #score b span { display: none }
   #score { padding: 0 10px; gap: 7px }
+}
+@media (max-width: 420px) {
+  #online { display: none }
+  #board:has(#score.online) { max-width: calc(100% - 84px) }
+  #score.online ~ #visit { gap: 5px; justify-content: flex-start }
+  #score.online ~ #visit .sep { margin: 0 2px }
 }
 @media (max-width: 375px) {
   :root { --pad: 8px }
@@ -860,4 +866,92 @@ nav .mode {
   #reviewShot { width: min(94vw, 350px); flex-wrap: wrap; justify-content: center; padding: 12px; gap: 10px 30px; bottom: 6px }
   #reviewShot b { font-size: 13px; text-align: center; width: 100% }
   #session #nextShot, #session #prevShot { width: 22px }
+}
+
+/* Online frames */
+#turn { color: var(--gold); margin-left: 5px }
+#score.online > span > b:first-child { display: none }
+#lobby, #frameOver { width: min(390px, 94vw) }
+#closeLobby {
+  float: right;
+  width: 40px;
+  height: 40px;
+  margin: 0 -10px 0 0;
+  font-size: 24px;
+}
+#roomSetup { margin-top: 20px }
+#roomSetup label span { float: right; text-transform: none; letter-spacing: 0; font-weight: 500 }
+#roomSetup input {
+  display: block;
+  background: #0e0d0a;
+  border: 1px solid #edc48745;
+  border-radius: 10px;
+  color: #fff7e6;
+  font: 700 17px 'Manrope Variable', sans-serif;
+  letter-spacing: 3px;
+  min-height: 48px;
+  padding: 0 14px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  outline: none;
+}
+#roomSetup input:focus { border-color: var(--gold) }
+#roomSetup input::placeholder { color: #91877a }
+#roomSetup #inviteCode::placeholder { font-size: 13px; letter-spacing: 0 }
+#roomDivider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #b7ad9e }
+#roomDivider::before, #roomDivider::after { content: ''; height: 1px; background: #edc48729; flex: 1 }
+#joinRow { display: flex; gap: 10px }
+#joinRoom { flex: 0 0 38%; margin-top: 8px }
+#roomSetup.invited #createRoom, #roomSetup.invited #roomDivider { display: none }
+#roomSetup.invited label[for="inviteCode"] { margin-top: 20px }
+#roomSetup.invited #joinRoom { background: var(--gold); color: #241609 }
+#roomCode {
+  display: block;
+  padding: 16px 0;
+  border: 1px dashed #edc48745;
+  border-radius: 12px;
+  background: #edc48708;
+  color: var(--gold);
+  font-size: 32px;
+  letter-spacing: .18em;
+  text-indent: .18em;
+  user-select: text;
+}
+#roomStatus, #matchStatus { text-align: center; margin: 14px 0 0 }
+#roomStatus.error { color: #ffa58a }
+#cancelRoom { width: 100%; color: var(--gold); margin: 10px 0 -10px; height: 38px }
+#frameOver, #matchScore { text-align: center }
+#matchTitle { justify-content: center }
+#matchScore { font-size: 19px; color: var(--gold); margin: 12px 0 }
+#settings #concede { margin-top: 0 }
+#difficulty:has(:disabled) { opacity: .8 }
+#difficulty label:has(:disabled) { cursor: default }
+@media (max-width: 440px) {
+  #lobby, #frameOver { padding: 20px }
+  #lobby h2, #frameOver h2 { font-size: 32px }
+}
+@media (max-height: 550px) and (min-width: 560px) {
+  #menuHome #concede { grid-column: 2; grid-row: 2; align-self: center }
+}
+@media (max-height: 480px) and (min-width: 460px) {
+  #lobby, #frameOver { width: min(460px,94vw); padding: 10px 22px 14px }
+  #lobby h2, #frameOver h2 { font-size: 30px }
+  #roomSetup { display: grid; grid-template-columns: 1fr 38%; column-gap: 10px; margin-top: 12px }
+  #roomSetup label, #roomDivider, #joinRow, #roomSetup.invited #initials { grid-column: 1 / -1 }
+  #roomSetup label { margin: 0 }
+  #roomSetup label span { float: none; margin-left: 6px }
+  #roomSetup input, #createRoom, #joinRoom { min-height: 44px; margin-top: 5px }
+  #roomDivider { margin: 6px 0 }
+  #roomCode { padding: 5px 0 }
+  #waitingRoom p, #roomStatus, #matchScore, #matchStatus { margin: 8px 0 }
+  #copyInvite, #rematch, #leaveRoom { margin-top: 10px }
+  #cancelRoom { margin-top: 0 }
+}
+@media (max-height: 360px) {
+  #settings { padding-block: 4px 10px }
+  #menuTitle { margin-bottom: 6px }
+  #rules { font-size: 13px; margin-bottom: 8px }
+  .menuRow { min-height: 44px }
+  #menuHome { row-gap: 4px }
 }

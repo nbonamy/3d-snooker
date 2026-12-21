@@ -17,6 +17,7 @@
     "test:century": "node tests/century.js",
     "test:audio": "node tests/audio.js",
     "test:menu": "node tests/menu.js",
+    "test:online": "node tests/online.js",
     "test:spin": "node tests/spin.js"
   },
   "dependencies": {

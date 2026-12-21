@@ -146,17 +146,16 @@ try {
   }
   await page.reload()
   await page.waitForSelector('#shoot:enabled')
-  // Both mode buttons must clear the scoreboard even with three-digit scores.
+  // The mode buttons must clear the scoreboard even with three-digit scores.
   await page.evaluate(() => {
     document.getElementById('s1').textContent = '134'
     document.getElementById('s2').textContent = '108'
   })
-  for (const width of [320, 390, 701, 781, 921, 1221, 1280]) {
+  for (const width of [320, 376, 390, 421, 501, 701, 781, 841, 1041, 1221, 1280, 1451]) {
     await page.setViewportSize({ width, height: 844 })
     const score = await page.locator('#score').boundingBox()
-    const practice = await page.locator('#practice').boundingBox()
-    const replay = await page.locator('#replay').boundingBox()
-    assert.ok(score.x + score.width < practice.x && practice.x + practice.width < replay.x, 'width ' + width)
+    const nav = await page.locator('nav').boundingBox()
+    assert.ok(score.x + score.width < nav.x, 'width ' + width)
   }
   await page.setViewportSize({ width: 390, height: 844 })
   await render()

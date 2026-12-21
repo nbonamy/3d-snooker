@@ -7,14 +7,17 @@ import { Replay, showReplays, rememberShot, readReplayLink, setReplayLink, copyR
 import { recordBreak, showLibrary } from './practice.js'
 import { ballColours } from './tablePreview.js'
 import { rolling, setMuted, sound, unlock } from './audio.js'
+import { Match } from './match.js'
+import { setupLobby, playerName, updateMatch } from './lobby.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas'),
   dialog = $('settings')
 // Standalone Vite serves only Snooker, without the shared selector.
-if (!location.pathname.startsWith('/3d-games/')) $('backToMenu').href = 'http://127.0.0.1:8787/3d-games/'
-const modalOpen = () => dialog.open || $('library').open || $('replays').open || $('result').open
-let saved
+if (location.pathname === '/' || location.pathname === '/index.html') $('backToMenu').href = 'http://127.0.0.1:8787/'
+const modalOpen = () => dialog.open || $('library').open || $('replays').open || $('result').open ||
+  $('lobby').open || $('frameOver').open
+let saved, match, offline
 let frame = new Frame()
 const view = await makeView(canvas, frame.balls)
 const home = { zoom: 1, yaw: 0, pitch: 0, panX: 0, panY: 0 }
@@ -30,7 +33,7 @@ let sim,
   last = 0,
   previousMode
 let guides
-const openMenu = setupMenu((difficulty, colour) => {
+const { openMenu, level, matchLevel } = setupMenu((difficulty, colour) => {
   guides = guideLengths[difficulty]
   view.setCloth(colour)
   dirty = true
@@ -38,7 +41,9 @@ const openMenu = setupMenu((difficulty, colour) => {
 if (!guides) aim(neutralAim())
 const power = $('power')
 const speed = () => launchSpeed(power.value, state.tip)
-const ready = () => !sim && !stroke && frame.winner === null && !frame.complete && !frame.played && !modalOpen()
+const canShoot = () => !sim && !stroke && frame.winner === null && !frame.complete && !frame.played &&
+  (!match || match.myTurn)
+const ready = () => canShoot() && !modalOpen()
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 function toast(message, ms = 2200) {
   clearTimeout(timeout)
@@ -54,10 +59,14 @@ function update() {
   $('prevShot').hidden = $('nextShot').hidden = $('footage').hidden = $('copyShot').hidden = !frame.shot
   $('progress').hidden = $('retry').hidden = !!frame.shot
   $('reviewShot').hidden = !frame.played
-  document.querySelector('footer').hidden = !!frame.played
-  $('practice').hidden = $('replay').hidden = !!saved
-  for (const id of ['practice', 'menuPractice', 'replay', 'menuReplay', 'choose', 'retry'])
+  const online = !!match?.current
+  document.querySelector('footer').hidden = !!frame.played || (online && !match.myTurn)
+  $('online').hidden = $('practice').hidden = $('replay').hidden = !!saved || online
+  for (const id of ['online', 'menuOnline', 'practice', 'menuPractice', 'replay', 'menuReplay', 'choose', 'retry'])
     $(id).disabled = !!(sim || stroke)
+  $('score').classList.toggle('online', online)
+  $('hostName').hidden = $('guestName').hidden = $('turn').hidden = !online
+  if (online) updateMatch(match)
   $('metric').textContent = frame.spec?.reps ? 'Streak' : 'Break'
   if (frame instanceof Drill) {
     $('drillName').textContent = frame.spec.reps?.[frame.progress]?.name ?? frame.spec.name
@@ -84,7 +93,7 @@ function update() {
   } else $('choose').title = 'Choose a drill'
   $('percent').textContent = power.value + '%'
   power.style.setProperty('--progress', power.value + '%')
-  $('shoot').disabled = power.disabled = !!(sim || stroke || frame.complete || frame.played || frame.winner !== null)
+  $('shoot').disabled = power.disabled = !canShoot()
   const { x, y } = state.tip
   for (const id of ['tip', 'tipPad']) {
     const dot = $(id).firstElementChild
@@ -176,6 +185,7 @@ function shoot() {
   if (!ready()) return
   if (!muted) unlock()
   drag = null
+  if (match) return match.shoot(shotInput())
   stroke = { start: performance.now() / 1000 }
   update()
 }
@@ -184,14 +194,14 @@ function release() {
   frame.saveShot?.()
   const cue = frame.balls[0]
   strike(cue, state.angle, speed(), state.tip.x, state.tip.y)
-  if (!muted) sound('cue', speed(), cue, view.scene.camera)
+  if (!muted && !document.hidden) sound('cue', speed(), cue, view.scene.camera)
   sim = new Simulation(frame.balls, (kind, v, b, p, fullness) => {
     if (kind === 'pot') {
       b.fall = now
       b.pocket = p
     }
     // Space impacts within the frame according to the simulation time remaining.
-    if (!muted && (v > 0.04 || kind === 'pot'))
+    if (!muted && !document.hidden && (v > 0.04 || kind === 'pot'))
       sound(kind, v, b, view.scene.camera, fullness, Math.max(0, 0.018 - sim.acc))
   })
   previousMode = state.mode
@@ -200,6 +210,14 @@ function release() {
   update()
 }
 function finish() {
+  if (match) {
+    const finished = sim
+    sim = null
+    state.mode = previousMode
+    if (match.room.isHost) match.settle(frame, frame.finish(finished))
+    else update() // Wait for the host's score and settled positions.
+    return
+  }
   const result = frame.finish(sim)
   sim = null
   state.mode = previousMode
@@ -274,8 +292,143 @@ $('sound').onclick = () => {
   $('sound').title = muted ? 'Enable sound (M)' : 'Mute sound (M)'
   $('sound').setAttribute('aria-label', $('sound').title)
 }
+// The room owns a separate frame. Leaving restores the exact local visit,
+// including a drill or historical shot that was already holding a frame.
+let networkTimer, lastAim, ownPower
+const lobby = setupLobby({
+  unlock: () => { if (!muted) unlock() },
+  cancel: () => match?.leave(),
+  enter(room) {
+    match = new Match(room, level(), {
+      state: receivePosition,
+      aim: applyInput,
+      status() {
+        if (match?.current) {
+          if (match.paused) drag = lastAim = null
+          update()
+        } else if (match) {
+          lobby.status(!room.connected ? 'Reconnecting…' : room.isHost ? 'Waiting for your opponent…' : 'Waiting for the host…')
+        }
+      },
+      close: leaveMatch,
+    })
+    match.start()
+  },
+})
+
+function shotInput() {
+  const { x, z } = frame.balls[0]
+  return { x, z, angle: state.angle, power: Number(power.value), tip: state.tip }
+}
+
+function applyInput(input) {
+  if (frame.inHand) frame.place(input.x, input.z)
+  aim(input.angle)
+  power.value = input.power
+  state.tip = input.tip
+}
+
+function networkTick() {
+  // Browsers suspend animation frames in background tabs. A guest still
+  // needs the host to finish and score the shot when the host looks away.
+  if (document.hidden && match?.room.isHost && !match.paused && (sim || stroke)) {
+    advanceMotion(performance.now() / 1000)
+    dirty = true
+    return
+  }
+  if (!match?.myTurn || modalOpen()) return
+  const input = shotInput()
+  const key = JSON.stringify(input)
+  if (key !== lastAim) {
+    lastAim = key
+    match.aim(input)
+  }
+}
+
+function receivePosition(position, shot) {
+  if (!offline) {
+    lobby.close()
+    if (frame.shot) setReplayLink()
+    offline = { frame, saved, state: { ...state }, power: power.value }
+    saved = null
+    matchLevel(match.current.level)
+    networkTimer = setInterval(networkTick, 80)
+  }
+  showPicker(false)
+  if (sim) state.mode = previousMode
+  sim = stroke = drag = lastAim = null
+  rolling(null)
+  frame = position
+  const { result } = match.current
+  if (frame.winner !== null) {
+    dialog.close()
+    update()
+    if (!$('frameOver').open) $('frameOver').showModal()
+    return
+  }
+  $('frameOver').close()
+  if (shot) {
+    applyInput(shot)
+    if (frame.player === match.seat) ownPower = shot.power
+    stroke = { start: performance.now() / 1000 }
+    toast('')
+  } else {
+    state.tip = { x: 0, y: 0 }
+    if (!result) ownPower = 60
+    power.value = ownPower
+    if (!result) {
+      aim(guides ? -0.0492 : neutralAim())
+      toast(match.myTurn ? 'You break · White in hand' : playerName(match, frame.player) + ' breaks')
+    } else {
+      aimAtTarget()
+      const message = result.replace(/Player ([12])/, (_, n) => playerName(match, n - 1))
+      toast(message + (frame.inHand ? ' · White in hand' : ''))
+    }
+  }
+  update()
+}
+
+function leaveMatch(reason) {
+  clearInterval(networkTimer)
+  match = null
+  lobby.close()
+  dialog.close()
+  $('frameOver').close()
+  if (offline) {
+    rolling(null)
+    frame = offline.frame
+    saved = offline.saved
+    Object.assign(state, offline.state)
+    power.value = offline.power
+    offline = sim = stroke = drag = null
+    matchLevel(null)
+    if (frame.shot) setReplayLink(frame.replay, frame.index)
+  }
+  update()
+  toast(reason === 'left' ? 'Room closed' : reason === 'host-left' ? 'The host left the room' :
+    reason === 'guest-left' ? 'Your opponent left the room' : 'Connection lost · Room closed')
+}
+
+$('online').onclick = $('menuOnline').onclick = () => {
+  if (match || sim || stroke) return
+  dialog.close()
+  lobby.open()
+}
+$('concede').onclick = () => {
+  if ($('concede').textContent === 'Concede frame') {
+    $('concede').textContent = 'Confirm concession'
+    return
+  }
+  dialog.close()
+  match.concede()
+}
+$('rematch').onclick = () => match.again()
+$('leaveRoom').onclick = () => match.leave()
+$('frameOver').oncancel = e => e.preventDefault()
+window.addEventListener('pagehide', () => match?.leave())
+
 function openShot(index, replay = frame.replay) {
-  if (sim || stroke || !replay.shots[index]) return
+  if (match || sim || stroke || !replay.shots[index]) return
   $('replays').close()
   if (!saved) saved = { frame, state: { ...state }, power: power.value }
   playPosition(new Replay(replay, index))
@@ -295,7 +448,7 @@ function playPosition(position, retry = false) {
   update()
 }
 function replayLibrary(selected) {
-  if (sim || stroke) return
+  if (match || sim || stroke) return
   dialog.close()
   showReplays(frame, !!saved, openShot, selected)
 }
@@ -339,7 +492,7 @@ function resume() {
   toast('Frame resumed')
 }
 function library() {
-  if (sim || stroke) return
+  if (match || sim || stroke) return
   dialog.close()
   $('result').close()
   showLibrary(!!saved, startDrill)
@@ -362,9 +515,13 @@ $('exitReplay').onclick = $('returnFrame').onclick = $('leave').onclick = () => 
   $('result').close()
   resume()
 }
-$('menu').onclick = () => openMenu(frame.spec, frame.winner)
+$('menu').onclick = () => {
+  $('concede').textContent = 'Concede frame'
+  openMenu(frame.spec, frame.winner, !!match)
+}
 $('restart').onclick = () => {
   dialog.close()
+  if (match) return match.leave()
   if (saved) return resume()
   rolling(null)
   frame = new Frame()
@@ -453,6 +610,7 @@ window.onkeydown = (e) => {
     if (key === ']') return openShot(frame.index + 1)
     if (frame.played && key === 'r') return $('retryShot').click()
   }
+  if (key === 'c' && !e.repeat && match) return $('camera').click()
   if (!ready()) return
   if (key === 'd' && !e.repeat) return library()
   if (key === 'b' && !e.repeat) return replayLibrary()
@@ -476,17 +634,10 @@ window.onresize = () => {
   view.resize()
   dirty = true
 }
-function animate(ms) {
-  requestAnimationFrame(animate)
-  now = ms / 1000
-  const dt = Math.min(0.5, now - last)
+function advanceMotion(time) {
+  now = time
+  const dt = clamp(now - last, 0, document.hidden ? 2 : 0.5)
   last = now
-  if (modalOpen() && state.balls) {
-    rolling(null)
-    return view.idle(now)
-  }
-  if (!sim && !stroke && !dirty) return view.idle(now)
-  dirty = false
   state.pull = 0.023 + Number(power.value) * 0.00074
   if (stroke) {
     const phase = (now - stroke.start) / 0.31
@@ -500,9 +651,20 @@ function animate(ms) {
     if (!muted && !document.hidden) rolling(frame.balls, view.scene.camera)
     if (sim.done && sim.pots.every((b) => now - b.fall > 0.24)) finish()
   }
-  state.showCue = !sim && frame.winner === null && !frame.complete && !frame.played
+}
+function animate(ms) {
+  requestAnimationFrame(animate)
+  if ((modalOpen() && !match?.current && state.balls) || (match?.current && match.paused)) {
+    last = ms / 1000
+    rolling(null)
+    return view.idle(last)
+  }
+  if (!sim && !stroke && !dirty) return view.idle(ms / 1000)
+  dirty = false
+  advanceMotion(ms / 1000)
+  state.showCue = !sim && frame.winner === null && !frame.complete && !frame.played && (!match?.current?.shot || !!stroke)
   state.guide =
-    state.showCue && !stroke ? preview(frame, state.angle, speed(), state.tip, guides) : null
+    state.showCue && !stroke && (!match || match.myTurn) ? preview(frame, state.angle, speed(), state.tip, guides) : null
   if (frame.shot && state.guide?.hit) state.guide.legal = state.guide.hit === frame.target
   state.shot = frame.shot
   state.target = frame.target
@@ -512,7 +674,13 @@ function animate(ms) {
 }
 update()
 toast('')
-const link = readReplayLink(location.href)
-if (link?.index !== undefined) openShot(link.index, link.replay)
+const startUrl = new URL(location.href)
+const link = readReplayLink(startUrl.href)
+if (startUrl.searchParams.has('room')) {
+  const code = startUrl.searchParams.get('room')
+  startUrl.searchParams.delete('room')
+  history.replaceState(history.state, '', startUrl)
+  lobby.open(code)
+} else if (link?.index !== undefined) openShot(link.index, link.replay)
 else if (link) replayLibrary(link.replay)
 requestAnimationFrame(animate)

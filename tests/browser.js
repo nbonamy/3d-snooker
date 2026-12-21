@@ -120,9 +120,7 @@ try {
   await page.keyboard.press('Tab')
   assert.ok(await back.evaluate(link => link === document.activeElement))
   const game = new URL(page.url())
-  const selector = game.pathname.startsWith('/3d-games/')
-    ? new URL('/3d-games/', game).href
-    : 'http://127.0.0.1:8787/3d-games/'
+  const selector = game.pathname === '/' ? 'http://127.0.0.1:8787/' : new URL('/', game).href
   assert.equal(new URL(await back.getAttribute('href'), game).href, selector)
   assert.equal(await back.getAttribute('target'), null)
   await page.click('#restart')

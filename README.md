@@ -1,6 +1,6 @@
 # Snooker
 
-[Play a frame](https://www.bonamy.fr/3d-games/snooker/) with a friend on the same device. The game runs in a WebGL 2 browser.
+[Play a frame](https://games.bonamy.fr/snooker/) with a friend online or on the same device. The game runs in a WebGL 2 browser.
 
 Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin, choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
 
@@ -17,7 +17,15 @@ In table view, **⌘-drag** or right-drag to orbit and hold **Shift** with eithe
 
 On touchscreens, tap the cue ball in the bottom left to enlarge it, then tap or drag to set spin. You can also slide straight from the small ball onto the large one. The crosshairs help you set pure side, follow or draw. Tap **Centre** to reset or **Done** to close.
 
-Pot a red, then a colour. Colours return to their spots until the final clearance from yellow through black. The game infers the chosen colour from first contact. Scoring covers fouls, multiple reds, re-spotting and tied frames. Free balls, referee decisions on misses and replay requests are outside these local rules.
+Pot a red, then a colour. Colours return to their spots until the final clearance from yellow through black. The game infers the chosen colour from first contact. Scoring covers fouls, multiple reds, re-spotting and tied frames. Free balls, referee decisions on misses and replay requests are outside these rules.
+
+## Play online
+
+Open the game menu and choose **Play online**. Choose **Create room** and share the invite link or six-character code. Your friend can open the link or enter the code and select **Join room**. Initials are optional.
+
+The host breaks first and sets the difficulty for both players. Each player controls their own camera, cloth and power. Watch your opponent line up their shot, then look for **Your turn**. Choose **Play again** on both devices to swap who breaks.
+
+Keep the tab open. If a connection drops, the frame pauses for up to 15 seconds while the player reconnects. Refreshing or leaving ends the room. **Leave room** returns you to your previous frame, drill or replay.
 
 ## Practice drills
 
@@ -58,6 +66,8 @@ npm run dev
 
 The [shared engine](https://github.com/nbonamy/3d) is pinned in the lockfile. See [AGENTS.md](AGENTS.md) to use a sibling engine checkout.
 
+For online play, run `npm run build && npm run dev` in `../3d-games-server` in a separate terminal. Both the Vite development server and preview forward `/api` to `http://127.0.0.1:8787`. You can play both seats in separate tabs.
+
 ## Checks
 
 ```sh
@@ -67,6 +77,8 @@ npm run preview
 ```
 
 In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:menu` for options and guides, `npm run test:spin` for touch controls, `npm run test:practice` for drills, `npm run test:century` for historic breaks and `npm run test:overhead` for line stability.
+
+With the local games server and preview running, `npm run test:online` plays both seats in separate browser contexts and exercises room links, turn changes, reconnects and rematches. Set `WEBKIT_GUEST=1` to play against a WebKit guest if Playwright WebKit is installed.
 
 ## Physics references
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { breaks, readReplayLink, replayUrl } from '../src/replay.js'
 import { maximum } from '../src/maximum.js'
 
-const root = 'https://www.bonamy.fr/3d-games/snooker/'
+const root = 'https://games.bonamy.fr/snooker/'
 
 test('every break and every shot has a unique, one-based link', () => {
   for (const replay of breaks) {
