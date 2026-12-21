@@ -88,6 +88,7 @@ export function strike(o, angle, speed, side = 0, top = 0) {
 }
 const clamp = (v, l, h) => Math.max(l, Math.min(v, h))
 
+const slideFriction = 1.962
 function cloth(o, dt) {
   const x = o.vx - o.a,
     z = o.vz - o.b,
@@ -95,8 +96,8 @@ function cloth(o, dt) {
   // I = 2/5 m R². A sliding impulse changes slip by 7/2 times
   // its linear effect. Stop exactly at rolling, including within a tick.
   if (slip > 0) {
-    const t = Math.min(dt, slip / (3.5 * 1.962))
-    const k = (1.962 * t) / slip
+    const t = Math.min(dt, slip / (3.5 * slideFriction))
+    const k = (slideFriction * t) / slip
     o.vx -= x * k
     o.vz -= z * k
     o.a += 2.5 * x * k
@@ -288,31 +289,72 @@ export class Simulation {
   }
 }
 
+// Guide limits in metres, independent of shot speed and scoring.
+export const guideLengths = {
+  easy: { incoming: Infinity, outgoing: 2.4 },
+  club: { incoming: Infinity, outgoing: 0.4 },
+  hard: { incoming: 0.5, outgoing: 0.14 },
+  pro: null,
+}
+
+// Sample four segments through sliding (draw or follow can bend the path),
+// then a straight roll. End each prediction at its next contact or rest.
+function outgoing(o, start, blockers, limit) {
+  const path = [{ x: start.x, z: start.z }]
+  const sliding = Math.hypot(o.vx - o.a, o.vz - o.b) / (3.5 * slideFriction)
+  let time = 0
+  limit -= Math.hypot(o.x - start.x, o.z - start.z)
+  while (o.vx || o.vz || o.a || o.b) {
+    const dt = step / substeps(Math.hypot(o.vx, o.vz))
+    const { x, z } = o
+    if (travel(o, dt)) break
+    const distance = Math.hypot(o.x - x, o.z - z)
+    if (distance >= limit) {
+      o.x = x + (o.x - x) * limit / distance
+      o.z = z + (o.z - z) * limit / distance
+      break
+    }
+    limit -= distance
+    if (blockers.some(b => (b.x - o.x) ** 2 + (b.z - o.z) ** 2 < D * D)) break
+    time += dt
+    if (sliding && path.length <= 4 && time >= sliding * path.length / 4)
+      path.push({ x: o.x, z: o.z })
+  }
+  path.push({ x: o.x, z: o.z })
+  return path
+}
+
 // Stationary object balls need no integration. Only copy a ball when the
 // cue ball gets close enough to test the contact impulse.
-export function preview(frame, angle, speed, tip) {
+export function preview(frame, angle, speed, tip, limits) {
+  if (limits === null) return null
   const [cue, ...objects] = frame.balls
   const p = ball(0, cue.x, cue.z)
   strike(p, angle, speed, tip.x, tip.y)
-  const line = { legal: true, ex: 0, ez: 0, wx: 0, wz: 0 }
+  const line = { legal: true }
   while (p.vx || p.vz || p.a || p.b) {
     const n = substeps(Math.hypot(p.vx, p.vz))
     const dt = step / n
     for (let i = 0; i < n; i++) {
-      if (travel(p, dt)) return { ...line, x: p.x, z: p.z }
+      const reachedRail = travel(p, dt)
+      if (limits && limits.incoming !== Infinity && Math.hypot(p.x - cue.x, p.z - cue.z) > limits.incoming)
+        return {
+          x: cue.x + Math.sin(angle) * limits.incoming,
+          z: cue.z - Math.cos(angle) * limits.incoming,
+          partial: true,
+        }
+      if (reachedRail) return { ...line, x: p.x, z: p.z }
       for (const hit of objects) {
         if (hit.down || Math.abs(hit.x - p.x) >= D || Math.abs(hit.z - p.z) >= D) continue
         const q = { ...hit }
         if (!collide(p, q, dt, line)) continue
         line.hit = hit
         line.legal = frame.on === null ? hit.value > 1 : hit.value === frame.on
-        // Directions after slip. Keep the guides short, especially at low power.
-        const direction = (o) => Math.atan2(5 * o.vx + 2 * o.a, 5 * o.vz + 2 * o.b)
-        const len = Math.min(0.28, Math.hypot(p.vx, p.vz) * 0.21)
-        line.ex = hit.x + 0.4 * Math.sin(direction(q))
-        line.ez = hit.z + 0.4 * Math.cos(direction(q))
-        line.wx = line.x + len * Math.sin(direction(p))
-        line.wz = line.z + len * Math.cos(direction(p))
+        if (limits) {
+          const blockers = objects.filter(b => b !== hit && !b.down)
+          line.white = outgoing(p, line, blockers, limits.outgoing)
+          line.target = outgoing(q, hit, blockers, limits.outgoing)
+        }
         return line
       }
     }

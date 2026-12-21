@@ -1,0 +1,52 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ball, D, preview, guideLengths, L, R, Simulation, strike } from '../src/physics.js'
+
+const tip = { x: 0, y: 0 }
+const pathLength = path => path.slice(1).reduce((sum, p, i) =>
+  sum + Math.hypot(p.x - path[i].x, p.z - path[i].z), 0)
+
+test('both outgoing guides shorten by level without disturbing the live shot', () => {
+  const balls = [ball(0, 0, 0.4), ball(1, 0.032, 0)]
+  const original = structuredClone(balls)
+  const guides = Object.values(guideLengths).map(level => preview({ balls, on: 1 }, 0, 4, tip, level))
+  assert.equal(guides.pop(), null)
+  for (const key of ['white', 'target']) {
+    const [easy, club, hard] = guides.map(g => pathLength(g[key]))
+    assert.ok(easy > 0.95 && club > 0.25 && club <= 0.401 && hard > 0.08 && hard <= 0.141)
+  }
+  assert.deepEqual(balls, original)
+})
+
+test('short guide gives no distant contact, foul or stopping information', () => {
+  const balls = [ball(0, 0, 1), ball(2, 0, 0)]
+  const line = preview({ balls, on: 1 }, 0, 3, tip, guideLengths.hard)
+  assert.ok(line.partial)
+  assert.equal(line.hit, undefined)
+  assert.equal(line.legal, undefined)
+  assert.ok(Math.abs(line.z - 0.5) < 1e-6)
+  assert.ok(preview({ balls, on: 1 }, 0, 0.2, tip, guideLengths.hard).stopped)
+})
+
+test('long predictions stop at another ball, a cushion or the actual resting point', () => {
+  const balls = [ball(0, 0, 0.4), ball(1, 0, 0), ball(1, 0, -0.8)]
+  const end = speed => preview({ balls, on: 1 }, 0, speed, tip, guideLengths.easy).target.at(-1).z
+  assert.ok(Math.abs(end(4) + 0.8 - D) < 0.002)
+  balls[2].down = true
+  assert.ok(Math.abs(end(4) + L - R) < 0.002)
+  assert.ok(end(0.55) > -0.5)
+})
+
+test('Easy follows a cut with side and draw to the pocket and the white’s resting place', () => {
+  const balls = [ball(0, 0, 0.42), ball(1, 0.025, 0)]
+  const spin = { x: 0.18, y: -0.38 }
+  const guide = preview({ balls, on: 1 }, 0, 2, spin, guideLengths.easy)
+  strike(balls[0], 0, 2, spin.x, spin.y)
+  const sim = new Simulation(balls)
+  sim.advance(20)
+  assert.ok(sim.done && balls[1].down && !balls[0].down)
+  for (const [i, path] of [guide.white, guide.target].entries()) {
+    const end = path.at(-1)
+    assert.ok(Math.hypot(end.x - balls[i].x, end.z - balls[i].z) < 0.002)
+  }
+})

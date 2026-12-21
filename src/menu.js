@@ -1,0 +1,96 @@
+const $ = id => document.getElementById(id)
+const levels = {
+  easy: 'Long guides for both balls.',
+  club: 'Full aim line and shorter paths after contact.',
+  hard: 'Short guides for close shots only.',
+  pro: 'No guides or automatic aim.',
+}
+
+// Linear RGB for the lit bed, sRGB for the small menu samples.
+const cloths = {
+  green: [[0.008, 0.313, 0.105], '#078454'],
+  blue: [[0.018, 0.191, 0.42], '#216ca4'],
+  wine: [[0.32, 0.036, 0.073], '#9c3549'],
+  slate: [[0.115, 0.142, 0.168], '#626e7a'],
+}
+const label = key => key[0].toUpperCase() + key.slice(1)
+
+export function setupMenu(onChange) {
+  const dialog = $('settings')
+  const rules = $('rules').textContent
+  let title = 'Game menu'
+  function section(id, heading) {
+    for (const page of ['menuHome', 'options', 'controls']) $(page).hidden = page !== id
+    $('backToMenu').hidden = id !== 'menuHome'
+    $('backToGameMenu').hidden = id === 'menuHome'
+    $('menuTitle').textContent = heading
+    dialog.scrollTop = 0
+  }
+  $('menuControls').onclick = () => {
+    section('controls', 'Controls')
+    $('backToGameMenu').focus()
+  }
+  $('menuOptions').onclick = () => {
+    section('options', 'Options')
+    $('difficulty').querySelector(':checked').focus({ preventScroll: true })
+  }
+  $('backToGameMenu').onclick = () => {
+    const button = $('controls').hidden ? 'menuOptions' : 'menuControls'
+    section('menuHome', title)
+    $(button).focus({ preventScroll: true })
+  }
+  $('doneOptions').onclick = () => dialog.close()
+  dialog.oncancel = e => {
+    if ($('menuHome').hidden) {
+      e.preventDefault()
+      $('backToGameMenu').click()
+    }
+  }
+
+  const key = 'snooker.options'
+  let settings
+  try { settings = JSON.parse(localStorage.getItem(key)) } catch { /* Session only. */ }
+  function choices(id, items, fallback) {
+    const selected = settings?.[id]
+    for (const name of Object.keys(items)) {
+      const row = document.createElement('label')
+      const radio = document.createElement('input')
+      radio.type = 'radio'
+      radio.name = id
+      radio.value = name
+      radio.checked = name === (Object.hasOwn(items, selected) ? selected : fallback)
+      if (id === 'cloth') row.style.setProperty('--swatch', cloths[name][1])
+      row.append(radio, label(name))
+      $(id).append(row)
+    }
+  }
+  choices('difficulty', levels, 'club')
+  choices('cloth', cloths, 'green')
+  function apply() {
+    const difficulty = $('difficulty').querySelector(':checked').value
+    const cloth = $('cloth').querySelector(':checked').value
+    $('currentOptions').textContent = label(difficulty) + ' · ' + label(cloth)
+    $('assistance').textContent = levels[difficulty]
+    $('shotPreview').style.backgroundColor = cloths[cloth][1]
+    $('sampleGuides').style.display = difficulty === 'pro' ? 'none' : ''
+    const length = { easy: 100, club: 45, hard: 18 }[difficulty] ?? 0
+    for (const path of ['sampleTarget', 'sampleWhite'])
+      $(path).setAttribute('stroke-dasharray', length + ' 100')
+    onChange(difficulty, cloths[cloth][0])
+    return { difficulty, cloth }
+  }
+  apply()
+  $('options').onchange = () => {
+    const prefs = apply()
+    try { localStorage.setItem(key, JSON.stringify(prefs)) } catch { /* Session only. */ }
+  }
+
+  return (spec, winner) => {
+    title = winner !== null ? 'Player ' + (winner + 1) + ' wins' : spec?.name ?? 'Game menu'
+    section('menuHome', title)
+    $('rules').hidden = winner !== null
+    $('rules').textContent = spec?.task ?? rules
+    $('restart').textContent = spec ? 'Return to frame' : winner !== null ? 'Play again' : 'New frame'
+    dialog.showModal()
+  }
+}

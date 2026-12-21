@@ -1,5 +1,6 @@
+import { setupMenu } from './menu.js'
 import { makeView } from './view.js'
-import { Simulation, preview, strike, R } from './physics.js'
+import { Simulation, preview, strike, R, guideLengths } from './physics.js'
 import { Frame, names } from './frame.js'
 import { Drill } from './drills.js'
 import { Replay, showReplays, rememberShot } from './replay.js'
@@ -13,7 +14,6 @@ const canvas = document.querySelector('canvas'),
 // Standalone Vite serves only Snooker, without the shared selector.
 if (!location.pathname.startsWith('/3d-games/')) $('backToMenu').href = 'http://127.0.0.1:8787/3d-games/'
 const modalOpen = () => dialog.open || $('library').open || $('replays').open || $('result').open
-const rules = $('rules').textContent
 let saved
 let frame = new Frame()
 const view = await makeView(canvas, frame.balls)
@@ -29,6 +29,13 @@ let sim,
   now = 0,
   last = 0,
   previousMode
+let guides
+const openMenu = setupMenu((difficulty, colour) => {
+  guides = guideLengths[difficulty]
+  view.setCloth(colour)
+  dirty = true
+})
+if (!guides) aim(neutralAim())
 const power = $('power')
 const speed = () => 0.14 + 7.86 * (power.value / 100) ** 1.5
 const ready = () => !sim && !stroke && frame.winner === null && !frame.complete && !frame.played && !modalOpen()
@@ -223,16 +230,18 @@ function finish() {
   }
   centre()
   if (frame.winner !== null) {
-    dialog.querySelector('h2').textContent = 'Player ' + (frame.winner + 1) + ' wins'
-    dialog.querySelector('section').hidden = true
-    $('restart').textContent = 'Play again'
-    dialog.showModal()
+    openMenu(null, frame.winner)
     return
   }
   toast(result + (frame.inHand ? ' · White in hand' : ''))
   aimAtTarget()
 }
+// Unassisted visits face the far end of the table without selecting a ball.
+function neutralAim() {
+  return frame.balls[0].z < 0 ? Math.PI : 0
+}
 function aimAtTarget() {
+  if (!guides) return aim(neutralAim())
   const [cue, ...objects] = frame.balls
   // Start the next visit facing a visible legal ball, if one is available.
   let fallback
@@ -271,7 +280,7 @@ function openShot(index, retry = false, replay = frame.replay) {
   drag = null
   if (!retry) {
     const [white] = frame.balls
-    aim(Math.atan2(frame.target.x - white.x, white.z - frame.target.z))
+    aim(guides ? Math.atan2(frame.target.x - white.x, white.z - frame.target.z) : neutralAim())
     power.value = 42
     centre()
   }
@@ -290,7 +299,8 @@ $('retryShot').onclick = () => openShot(frame.index, true)
 $('advanceShot').onclick = () => frame.shot.final ? replayLibrary(frame.replay) : openShot(frame.index + 1)
 $('choose').onclick = () => frame.shot ? replayLibrary(frame.replay) : library()
 function drillAim() {
-  if (frame.spec.id === 'long') aim(0)
+  if (!guides) aim(neutralAim())
+  else if (frame.spec.id === 'long') aim(0)
   else aimAtTarget()
 }
 function startDrill(game) {
@@ -335,23 +345,15 @@ $('exitReplay').onclick = $('returnFrame').onclick = $('leave').onclick = () => 
   $('result').close()
   resume()
 }
-$('menu').onclick = () => {
-  dialog.querySelector('section').hidden = false
-  dialog.querySelector('h2').textContent = saved ? frame.spec.name : 'Game menu'
-  $('rules').textContent = saved ? frame.spec.task : rules
-  $('restart').textContent = saved ? 'Return to frame' : 'New frame'
-  dialog.showModal()
-}
-$('guides').onchange = () => (dirty = true)
+$('menu').onclick = () => openMenu(frame.spec, frame.winner)
 $('restart').onclick = () => {
   dialog.close()
   if (saved) return resume()
   frame = new Frame()
   stroke = sim = drag = null
-  Object.assign(state, home, { angle: -0.0492, mode: 0 })
+  Object.assign(state, home, { angle: guides ? -0.0492 : 0, mode: 0 })
   power.value = 60
   centre()
-  dialog.querySelector('section').hidden = false
   toast('New frame · Player 1 to break')
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
@@ -477,7 +479,7 @@ function animate(ms) {
   }
   state.showCue = !sim && frame.winner === null && !frame.complete && !frame.played
   state.guide =
-    state.showCue && !stroke && $('guides').checked ? preview(frame, state.angle, speed(), state.tip) : null
+    state.showCue && !stroke ? preview(frame, state.angle, speed(), state.tip, guides) : null
   if (frame.shot && state.guide?.hit) state.guide.legal = state.guide.hit === frame.target
   state.shot = frame.shot
   state.zone = frame.zone

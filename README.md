@@ -4,6 +4,13 @@
 
 Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin, choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
 
+Open the game menu with **Esc**. **Controls** lists the shot and camera gestures. **Options** previews the cloth colour and aiming guides, and saves your choices in this browser.
+
+- **Easy** shows the line to first contact and up to 2.4 m of travel for each ball.
+- **Club** is the default. It shows the full aim line and up to 40 cm after contact.
+- **Hard** shows the first 50 cm of aim and up to 14 cm after a close contact.
+- **Pro** removes the guides and automatic aim. Practice and Replay still mark their objectives.
+
 In cue view, drag up or down to adjust your eye height. Drag left or right to aim. The first direction of each drag locks it to one control.
 
 In table view, **⌘-drag** or right-drag to orbit and hold **Shift** with either gesture to pan. In either view, scroll to zoom and press **0** to reset the camera. Replay opens in your current view.
@@ -45,7 +52,7 @@ npm run build
 npm run preview
 ```
 
-In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:spin` for touch controls, `npm run test:practice` for drills, `npm run test:century` for the historic break and `npm run test:overhead` for line stability.
+In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:menu` for options and guides, `npm run test:spin` for touch controls, `npm run test:practice` for drills, `npm run test:century` for the historic break and `npm run test:overhead` for line stability.
 
 ## Physics references
 

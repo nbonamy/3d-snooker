@@ -50,8 +50,8 @@ export async function makeView(canvas, balls) {
     uZone: { value: new T.Vector3() },
     uGuide: { value: 1 },
     uLine: { value: new T.Vector3() },
-    uExit: { value: new T.Vector3() },
-    uWhite: { value: new T.Vector3() },
+    uPaths: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
+    uCloth: { value: new T.Vector3(0.008, 0.313, 0.105) },
   }
   const scene = await engine.load({
     build: () => buildModel(parts, cue),
@@ -200,13 +200,22 @@ export async function makeView(canvas, balls) {
       uniforms.uMark.value.set(target.x, target.z, shot.pocket.x, shot.pocket.z)
     } else uniforms.uMark.value.set(0, 0, 0, 0)
     uniforms.uZone.value.set(zone?.x ?? 0, zone?.z ?? 0, zone?.radius ?? 0)
-    uniforms.uGuide.value = guide ? 1 : 0
+    uniforms.uGuide.value = !guide ? 0 : guide.partial ? 1 : guide.hit ? 3 : 2
     if (guide) {
       uniforms.uLine.value.set(guide.x, guide.stopped ? 0 : guide.legal ? 1 : -1, guide.z)
-      uniforms.uExit.value.set(guide.ex, guide.hit ? 1 : 0, guide.ez)
-      uniforms.uWhite.value.set(guide.wx, 0, guide.wz)
+      if (guide.hit) {
+        uniforms.uPaths.value.forEach((v, i) => {
+          const white = guide.white[i] ?? guide.white.at(-1)
+          const target = guide.target[i] ?? guide.target.at(-1)
+          v.set(white.x, white.z, target.x, target.z)
+        })
+      }
     }
     render(t)
   }
-  return { draw, resize, ground, idle: render, scene }
+  function setCloth(rgb) {
+    uniforms.uCloth.value.fromArray(rgb)
+    scene.reset()
+  }
+  return { draw, resize, ground, idle: render, setCloth, scene }
 }

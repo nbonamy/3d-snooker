@@ -112,42 +112,80 @@
       <button id="retryShot">Retry</button>
       <button id="advanceShot" class="gold">Next shot</button>
     </div>
-    <dialog id="settings">
+    <dialog id="settings" aria-labelledby="menuTitle">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <a id="backToMenu" href="/3d-games/"><span aria-hidden="true">←</span> Back to game selection</a>
-      <h2>Game menu</h2>
-      <section>
-        <p id="rules">
-          Play a local two-player frame. Pot a red, then a colour. After the last colour is re-spotted,
-          clear yellow through black.
-        </p>
-        <dl>
-          <dt>Aim</dt>
-          <dd>Click the table or drag</dd>
-          <dt>Fine aim</dt>
-          <dd>Shift + drag or ← →</dd>
-          <dt>Power</dt>
-          <dd>Slider or ↑ ↓</dd>
-          <dt>Shoot</dt>
-          <dd>Space</dd>
-          <dt>Spin</dt>
-          <dd>Drag the cue tip · R to reset</dd>
-          <dt>In hand</dt>
-          <dd>Drag the white inside the D</dd>
-          <dt>Camera</dt>
-          <dd>C to switch · Scroll to zoom · 0 to reset</dd>
-          <dt>Cue view</dt>
-          <dd>Drag left or right to aim, up or down to change height.</dd>
-          <dt>Table view</dt>
-          <dd>⌘-drag or right-drag to orbit. Add Shift to pan.</dd>
-        </dl>
-        <label id="toggle"><input type="checkbox" id="guides" checked /> Aim guide</label>
+      <button id="backToGameMenu" hidden><span aria-hidden="true">←</span> Game menu</button>
+      <h2 id="menuTitle">Game menu</h2>
+      <section id="menuHome">
+        <p id="rules">Play a local two-player frame. Alternate reds and colours, then clear the colours from yellow to black.</p>
+        <button id="menuOptions" class="menuRow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+          Options <span id="currentOptions" aria-hidden="true"></span>
+        </button>
+        <button id="menuControls" class="menuRow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15h8"/></svg>
+          Controls
+        </button>
+        <div id="modes">
+          <button id="menuPractice" class="secondary">Practice drills</button>
+          <button id="menuReplay" class="secondary">Replay breaks</button>
+        </div>
+        <button id="restart" class="gold">New frame</button>
       </section>
-      <div id="modes">
-        <button id="menuPractice" class="secondary">Practice drills</button>
-        <button id="menuReplay" class="secondary">Replay breaks</button>
-      </div>
-      <button id="restart" class="gold">New frame</button>
+      <section id="options" hidden>
+        <svg id="shotPreview" viewBox="0 0 360 128" aria-hidden="true">
+          <defs>
+            <radialGradient id="pool"><stop stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-opacity=".21"/></radialGradient>
+            <radialGradient id="polish" cx=".35" cy=".2" r=".8">
+              <stop stop-color="white" stop-opacity=".35"/><stop offset=".48" stop-opacity="0"/><stop offset="1" stop-opacity=".7"/>
+            </radialGradient>
+            <g id="sampleBall">
+              <ellipse cy="7" rx="10" ry="5" fill="#0005"/>
+              <circle r="10"/><circle r="10" fill="url(#polish)"/>
+              <path d="M-5 -6q3 -2 6 -1" stroke="#fff" stroke-width="2.5" fill="none"/>
+            </g>
+          </defs>
+          <rect width="360" height="128" fill="url(#pool)"/>
+          <path d="M0 65l64 2v3L0 73" fill="#0004"/>
+          <path d="M0 62l64 2v3L0 70" fill="#e1bb84"/>
+          <path d="M64 64v3" stroke="#354d5d" stroke-width="3"/>
+          <g id="sampleGuides" fill="none" stroke="#fff5da" stroke-width="1.6">
+            <path d="M95 65.5H175" stroke-dasharray="4 4"/>
+            <circle cx="185" cy="65.5" r="10"/>
+            <path id="sampleTarget" d="M215 54l121 -45" pathLength="100"/>
+            <path id="sampleWhite" d="M189 76l17 45" pathLength="100" opacity=".8"/>
+          </g>
+          <use href="#sampleBall" x="82" y="65.5" fill="#fffae9"/>
+          <use href="#sampleBall" x="204" y="58.5" fill="#f31222"/>
+        </svg>
+        <fieldset>
+          <legend>Difficulty</legend>
+          <div class="choices" id="difficulty"></div>
+          <p id="assistance" aria-live="polite"></p>
+        </fieldset>
+        <fieldset>
+          <legend>Cloth colour</legend>
+          <div class="choices" id="cloth"></div>
+        </fieldset>
+        <button id="doneOptions" class="gold">Done</button>
+      </section>
+      <section id="controls" hidden>
+        <dl>
+          <dt>Aim</dt><dd>Tap or click the cloth, or drag</dd>
+          <dt>Fine aim</dt><dd>Shift + drag or ← →</dd>
+          <dt>Power</dt><dd>Slider or ↑ ↓</dd>
+          <dt>Shoot</dt><dd>Tap Shoot or press Space</dd>
+          <dt>Spin</dt><dd>Tap or drag the cue tip. Press R to reset.</dd>
+          <dt>In hand</dt><dd>Drag the white inside the D</dd>
+        </dl>
+        <h3>Camera</h3>
+        <dl>
+          <dt>View</dt><dd>C to switch · Scroll to zoom · 0 to reset</dd>
+          <dt>Cue view</dt><dd>Drag sideways to aim or vertically to change height.</dd>
+          <dt>Table view</dt><dd>⌘-drag or right-drag to orbit. Hold Shift to pan.</dd>
+        </dl>
+      </section>
     </dialog>
     <dialog id="library" aria-labelledby="drillsTitle">
       <form method="dialog"><button aria-label="Close">×</button></form>

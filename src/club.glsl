@@ -1,6 +1,7 @@
 uniform vec3 uBalls[22],uPaint[22];
 uniform vec4 uStick,uMark;
-uniform vec3 uZone,uLine,uExit,uWhite;
+uniform vec3 uZone,uLine,uCloth;
+uniform vec4 uPaths[6]; // white xy, object ball zw
 uniform float uGuide;
 float grain(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -23,15 +24,18 @@ vec3 guide(vec2 p,vec3 col,float aa){
   float dist=length(p-origin);
   float mask=lineTo(origin,uLine.xz,p,.0016+aa*.35,aa);
   mask*=smoothstep(.032,.054,dist)*(.27+.6*stroke(fract(dist*20.)-.5,.29,aa*12.));
+  if(uGuide==1.)return mix(col,vec3(1.,.97,.78),mask);
   if(uLine.y==0.){
     float stop=stroke(length(p-uLine.xz),.007,aa);
     return mix(col,vec3(1.,.62,.16),max(mask,stop));
   }
   mask=max(mask,.77*stroke(length(p-uLine.xz)-.02625,.0013+.38*aa,aa));
-  if(uExit.y>0.){
-    vec2 dir=normalize(uExit.xz-uLine.xz);
-    mask=max(mask,.63*lineTo(uLine.xz+.083*dir,uExit.xz,p,.0016+aa*.33,aa));
-    mask=max(mask,.48*lineTo(uLine.xz,uWhite.xz,p,.0014+aa*.33,aa));
+  if(uGuide==3.){
+    for(int i=1;i<6;i++){
+      vec4 a=uPaths[i-1],b=uPaths[i];
+      mask=max(mask,.48*lineTo(a.xy,b.xy,p,.0014+aa*.33,aa));
+      mask=max(mask,.72*lineTo(a.zw,b.zw,p,.0016+aa*.33,aa));
+    }
   }
   return mix(col,uLine.y<0.?vec3(1.,.34,.15):vec3(1.,.97,.78),mask);
 }
@@ -51,9 +55,18 @@ float occlusion(vec2 p){
       shade*=max(.05,(1.-.255*lobes)*(1.-.98*exp(-dd*3250.))*(1.-.23*exp(-dd*480.)));
     }
   }
-  vec2 q=p-uStick.xy;
-  float d=dot(q,uStick.zw);
-  if(d>0. && d<1.46)shade*=1.-.32*exp(-pow(abs(length(q-uStick.zw*d)/(.014+.046*d)),2.));
+  if(dot(uStick.zw,uStick.zw)>.5){
+    // The light spreads along the cue as well as across it. Centre each
+    // penumbra on the projected end of the tilted shaft.
+    const float shaft=1.45*cos(.085);
+    vec2 q=p-uStick.xy;
+    float d=dot(q,uStick.zw);
+    float width=.014+.046*clamp(d,0.,shaft);
+    float fade=1.6*width;
+    float ends=smoothstep(-fade,fade,min(d,shaft-d));
+    vec2 lateral=q-uStick.zw*d;
+    shade*=1.-.32*ends*exp(-dot(lateral,lateral)/(width*width));
+  }
   return shade;
 }
 vec3 lacquer(vec3 p,vec3 n,vec3 eye,vec3 base,float pool){
@@ -95,7 +108,7 @@ vec3 lacquer(vec3 p,vec3 n,vec3 eye,vec3 base,float pool){
   float foot=smoothstep(-1.,.04,n.y);
   float ivory=smoothstep(.72,.85,min(base.r,min(base.g,base.b)));
   // Broad diffuse bounce on ivory, fading into the point of contact.
-  vec3 bounce=mix(vec3(.045,.077,.047),vec3(.065,.38,.095),ivory);
+  vec3 bounce=mix(.044+.105*uCloth,.05+1.02*uCloth,ivory);
   bounce*=.48+.52*smoothstep(-1.,-.66,n.y);
   return pool*(lit*(.74+.26*foot)+base*bounce*(1.-foot)+env*(.54+rim*1.1)+rim*.012*foot);
 }
@@ -201,7 +214,7 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
     float nap=.88+.16*felt+.079*grit+.035*fibre(p.xz*21.)+.037*fibre(p.xz*5.);
     float edge=min(.889-at.x,1.7845-at.y);
     float ambient=bed?(.36+.64*smoothstep(-.004,.08,edge)):(.45+.49*max(n.y,0.)+.135*eye.y);
-    vec3 tint=albedo;
+    vec3 tint=bed?uCloth:.925*uCloth+vec3(.007,.001,.02);
     if(bed){
       float hole=min(length(at-vec2(.924,1.8195))-.064,length(at-vec2(.941,0.))-.06);
       if(hole<0.)discard;
