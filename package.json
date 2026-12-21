@@ -15,6 +15,7 @@
     "test:overhead": "node tests/overhead.js",
     "test:practice": "node tests/practice.js",
     "test:century": "node tests/century.js",
+    "test:audio": "node tests/audio.js",
     "test:menu": "node tests/menu.js",
     "test:spin": "node tests/spin.js"
   },

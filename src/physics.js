@@ -79,6 +79,16 @@ export function rack() {
       )
   return balls
 }
+export function launchSpeed(power, tip) {
+  // Power controls cue speed. For a fixed stroke, an eccentric hit also
+  // accelerates rotation (I = 2/5 mR²). Normalise the impulse to a centre
+  // hit with the same restitution, a 142 g ball and a 510 g cue.
+  const centreSpeed = 0.14 + 7.86 * (power / 100) ** 1.5
+  const massRatio = 142 / 510
+  const offsetSquared = tip.x ** 2 + tip.y ** 2
+  return centreSpeed * (1 + massRatio) / (1 + massRatio + 2.5 * offsetSquared)
+}
+
 export function strike(o, angle, speed, side = 0, top = 0) {
   o.vx = Math.sin(angle) * speed
   o.vz = -Math.cos(angle) * speed
@@ -112,7 +122,7 @@ function cloth(o, dt) {
   }
 }
 
-function collide(p, q, dt, contact) {
+function collide(p, q, dt, contact, emit) {
   const dx = q.x - p.x,
     dz = q.z - p.z,
     rr = dx * dx + dz * dz
@@ -164,6 +174,7 @@ function collide(p, q, dt, contact) {
     o.a += h * x
     o.b += h * z
   }
+  if (speed > 0.015) emit?.('hit', speed, p, q, speed / Math.sqrt(vv))
   return speed
 }
 
@@ -281,9 +292,8 @@ export class Simulation {
       for (let k = i + 1; k < balls.length; k++) {
         const q = balls[k]
         if (q.down || Math.abs(q.x - p.x) >= D || Math.abs(q.z - p.z) >= D) continue
-        const speed = collide(p, q, dt)
+        const speed = collide(p, q, dt, null, this.emit)
         if (speed > 0 && i === 0) this.first ??= q
-        if (speed > 0.015) this.emit('hit', speed, p, q)
       }
     }
   }

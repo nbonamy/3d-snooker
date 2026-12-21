@@ -59,9 +59,16 @@ In another terminal, run `npx playwright install chromium --only-shell`, then `n
 - [WPBSA rules](https://www.wpbsa.com/rules/) for table and ball dimensions, spots and play. Rounded pocket jaws use the same paths for rendering and collisions. The openings approximate tournament templates.
 - [Mathavan, Jackson and Parkin on cushion impacts](https://drdavepoolinfo.com/physics_articles/Mathavan_IMechE_2010.pdf) for cloth friction and spin-dependent rebounds. The simulation uses a raised cushion nose and effective restitution with speed-dependent losses.
 - [Mathavan and colleagues on frictional collisions](https://drdavepoolinfo.com/physics_articles/Mathavan_Sports_2014.pdf) for ball contact friction, restitution, side-spin decay and five measured test shots in Tables 1 and 2.
+- [Dr. Dave’s cue impact model](https://drdavepoolinfo.com/technical_proofs/new/TP_A-30.pdf) for launch speed at different tip offsets. Power sets the stroke speed. Hitting farther from centre puts more of the stroke into spin and reduces the initial ball speed.
 - [Dr. Dave’s physical properties](https://drdavepoolinfo.com/faq/physics/physical-properties/) for typical playing ranges. Cloth speed varies in practice.
 
 The model keeps ball centres on the bed until pocket capture. It simulates angular motion, sliding, rolling, throw and cushion kicks. Elevated strokes, jumps, swerve and elastic deformation of pocket jaws are outside this model.
+
+## Sound
+
+The tip, ball contacts, cushions, jaws and pockets use short, edited clips from two [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings on Freesound. [Snooker](https://freesound.org/people/huubjeroen/sounds/218168/) by huubjeroen was recorded above and below a European Tour table. [Potting snooker balls](https://freesound.org/people/Caitlin_100/sounds/365525/) by Caitlin_100 adds the softer thuds. A quiet layer of filtered noise follows the balls across the cloth.
+
+Press **M** to mute or unmute. Run `npm run test:audio` against the preview to check the output of a scoring break, the rolling level and mute.
 
 ## Room lighting
 

@@ -1,12 +1,12 @@
 import { setupMenu } from './menu.js'
 import { makeView } from './view.js'
-import { Simulation, preview, strike, R, guideLengths } from './physics.js'
+import { Simulation, preview, strike, launchSpeed, R, guideLengths } from './physics.js'
 import { Frame, names } from './frame.js'
 import { Drill } from './drills.js'
 import { Replay, showReplays, rememberShot } from './replay.js'
 import { recordBreak, showLibrary } from './practice.js'
 import { ballColours } from './tablePreview.js'
-import { sound, unlock } from './audio.js'
+import { rolling, setMuted, sound, unlock } from './audio.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas'),
@@ -37,7 +37,7 @@ const openMenu = setupMenu((difficulty, colour) => {
 })
 if (!guides) aim(neutralAim())
 const power = $('power')
-const speed = () => 0.14 + 7.86 * (power.value / 100) ** 1.5
+const speed = () => launchSpeed(power.value, state.tip)
 const ready = () => !sim && !stroke && frame.winner === null && !frame.complete && !frame.played && !modalOpen()
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 function toast(message, ms = 2200) {
@@ -169,12 +169,12 @@ document.addEventListener('pointerdown', e => {
   if (!picker.hidden && !$('spin').contains(e.target)) showPicker(false)
 }, true)
 power.oninput = update
-function sounds(kind, v, b) {
-  if (!muted) sound(kind, v, b.x)
-}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) rolling(null)
+})
 function shoot() {
   if (!ready()) return
-  unlock()
+  if (!muted) unlock()
   drag = null
   stroke = { start: performance.now() / 1000 }
   update()
@@ -184,13 +184,15 @@ function release() {
   if (frame instanceof Drill) frame.saveShot()
   const cue = frame.balls[0]
   strike(cue, state.angle, speed(), state.tip.x, state.tip.y)
-  sounds('cue', speed(), cue)
-  sim = new Simulation(frame.balls, (kind, v, b, p) => {
+  if (!muted) sound('cue', speed(), cue, view.scene.camera)
+  sim = new Simulation(frame.balls, (kind, v, b, p, fullness) => {
     if (kind === 'pot') {
       b.fall = now
       b.pocket = p
     }
-    if (v > 0.08 || kind === 'pot') sounds(kind, v, b)
+    // Space impacts within the frame according to the simulation time remaining.
+    if (!muted && (v > 0.04 || kind === 'pot'))
+      sound(kind, v, b, view.scene.camera, fullness, Math.max(0, 0.018 - sim.acc))
   })
   previousMode = state.mode
   if (state.mode !== 0) state.zoom = 1
@@ -267,7 +269,7 @@ $('camera').onclick = () => {
 }
 $('sound').onclick = () => {
   muted = !muted
-  if (!muted) unlock()
+  setMuted(muted)
   $('waves').setAttribute('d', muted ? 'M16 9l6 6m0-6-6 6' : 'M16 9q2 3 0 6M19 6q5 6 0 12')
   $('sound').title = muted ? 'Enable sound (M)' : 'Mute sound (M)'
   $('sound').setAttribute('aria-label', $('sound').title)
@@ -349,6 +351,7 @@ $('menu').onclick = () => openMenu(frame.spec, frame.winner)
 $('restart').onclick = () => {
   dialog.close()
   if (saved) return resume()
+  rolling(null)
   frame = new Frame()
   stroke = sim = drag = null
   Object.assign(state, home, { angle: guides ? -0.0492 : 0, mode: 0 })
@@ -463,7 +466,11 @@ function animate(ms) {
   now = ms / 1000
   const dt = Math.min(0.5, now - last)
   last = now
-  if (modalOpen() || (!sim && !stroke && !dirty)) return view.idle(now)
+  if (modalOpen()) {
+    rolling(null)
+    return view.idle(now)
+  }
+  if (!sim && !stroke && !dirty) return view.idle(now)
   dirty = false
   state.pull = 0.023 + Number(power.value) * 0.00074
   if (stroke) {
@@ -475,6 +482,7 @@ function animate(ms) {
     if (phase >= 1) release()
   } else if (sim) {
     sim.advance(dt)
+    if (!muted && !document.hidden) rolling(frame.balls, view.scene.camera)
     if (sim.done && sim.pots.every((b) => now - b.fall > 0.24)) finish()
   }
   state.showCue = !sim && frame.winner === null && !frame.complete && !frame.played

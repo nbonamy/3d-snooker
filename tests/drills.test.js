@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Drill, drills } from '../src/drills.js'
-import { D, L, W, Simulation, strike } from '../src/physics.js'
+import { D, L, W, Simulation, strike, launchSpeed } from '../src/physics.js'
 
 function pot(game, value) {
   const b = game.balls.find((o) => !o.down && o.value === value)
@@ -74,9 +74,10 @@ test('all sixteen individual shots can be completed using the game physics', () 
       const cue = game.balls[0]
       const obj = game.balls.find((b) => !b.down && b.value === game.on)
       const aim = Math.atan2(obj.x - cue.x - (spec.id === 'blue' ? D : 0), cue.z - obj.z)
-      const [power, draw] = game.zone ? [[44, 8], [34, 17], [44, 12], [48, 12], [52, 12]][i] : [32, 0]
+      const [power, draw] = game.zone ? [[46, 8], [42, 17], [49, 12], [53, 12], [58, 12]][i] : [32, 0]
       game.saveShot()
-      strike(cue, aim, 0.14 + 7.86 * (power / 100) ** 1.5, 0, -draw * 1.3 / 54)
+      const tip = { x: 0, y: -draw * 1.3 / 54 }
+      strike(cue, aim, launchSpeed(power, tip), 0, tip.y)
       const sim = new Simulation(game.balls, (kind, v, b, pocket) => {
         if (kind === 'pot') b.pocket = pocket
       })

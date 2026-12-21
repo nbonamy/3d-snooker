@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ball, D, preview, guideLengths, L, R, Simulation, strike } from '../src/physics.js'
+import { ball, D, launchSpeed, preview, guideLengths, L, R, Simulation, strike } from '../src/physics.js'
 
 const tip = { x: 0, y: 0 }
 const pathLength = path => path.slice(1).reduce((sum, p, i) =>
@@ -82,5 +82,35 @@ test('both stop markers match a soft cut played at 30, 60 and 144 Hz', () => {
       assert.ok(end.stopped)
       assert.ok(Math.hypot(end.x - balls[i].x, end.z - balls[i].z) < 0.002)
     }
+  }
+})
+
+test('follow on a cut near the black cushion agrees with the live rebound point', () => {
+  // Overhead reference: about 31 cm to the cushion, with the black to the left.
+  const aim = -Math.atan2(212, 303)
+  const normal = -1.195
+  for (const hz of [30, 60, 144]) {
+    const railX = (power, y) => {
+      const white = ball(0, 0.019 - 0.8 * Math.sin(aim), -1.45 + 0.8 * Math.cos(aim))
+      const red = ball(1, 0.019 + D * Math.sin(normal), -1.45 - D * Math.cos(normal))
+      const balls = [white, red, ball(7, -0.278, -L + R)]
+      const tip = { x: 0, y }
+      const speed = launchSpeed(power, tip)
+      const guide = preview({ balls, on: 1 }, aim, speed, tip, guideLengths.easy)
+      const end = guide.white.at(-1)
+      assert.ok(Math.abs(end.z + L - R) < 0.001)
+      let x
+      const sim = new Simulation(balls, (kind, v, b) => {
+        if (kind === 'rail' && b === white) x ??= white.x
+      })
+      strike(white, aim, speed, 0, y)
+      for (let i = 0; i < 3 * hz && x === undefined; i++) sim.advance(1 / hz)
+      assert.ok(Math.abs(x - end.x) < 0.001)
+      return x
+    }
+    // With time to acquire natural roll the two lines nearly coincide.
+    assert.ok(Math.abs(railX(42, 0.48) - railX(42, 0)) < 0.002)
+    // With a firmer stroke the centre hit is still sliding at contact.
+    assert.ok(railX(60, 0.48) < railX(60, 0) - 0.015)
   }
 })

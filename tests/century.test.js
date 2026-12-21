@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Replay } from '../src/replay.js'
 import { century, shots } from '../src/century.js'
 import { attempts } from './century-shots.js'
-import { D, strike, Simulation, preview } from '../src/physics.js'
+import { D, strike, Simulation, preview, launchSpeed } from '../src/physics.js'
 
 test('the 134 has 36 selectable positions including the left-handed red and final in-off', () => {
   assert.equal(shots.length, 36)
@@ -30,9 +30,9 @@ test('every marked pot and leave is playable in the live solver', () => {
     const white = game.balls[0]
     const centre = Math.atan2(game.target.x - white.x, white.z - game.target.z)
     const angle = centre + steps * 0.00012
-    const v = 0.14 + 7.86 * (power / 100) ** 1.5
     const scale = Math.min(1.3/54, 0.48 / Math.hypot(x,y))
     const tip = { x: x*scale, y: y*scale }
+    const v = launchSpeed(power, tip)
     const guide = preview(game, angle, v, tip)
     assert.equal(guide.hit, game.target, 'guide on shot ' + (i+1))
     strike(white, angle, v, tip.x, tip.y)

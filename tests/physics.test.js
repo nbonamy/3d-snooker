@@ -164,3 +164,18 @@ test('preview follows the real pocket opening past the rectangular cushion bound
   assert.ok(guide.x > W - R && guide.x < W)
   assert.ok(!guide.hit && !guide.stopped)
 })
+
+test('audio receives the fraction of approach speed normal to the ball at impact', () => {
+  for (const degrees of [0, 30, 75]) {
+    const cue = ball(0, 0, 0.3)
+    const object = ball(1, 2 * R * Math.sin(degrees * Math.PI / 180), 0)
+    strike(cue, 0, 2)
+    const hits = []
+    const sim = new Simulation([cue, object], (kind, speed, a, b, fullness) => {
+      if (kind === 'hit') hits.push(fullness)
+    })
+    sim.advance(0.25)
+    assert.equal(hits.length, 1)
+    assert.ok(Math.abs(hits[0] - Math.cos(degrees * Math.PI / 180)) < 0.0001)
+  }
+})

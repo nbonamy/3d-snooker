@@ -47,7 +47,7 @@ try {
   await shoot(5, 0)
   assert.equal(await text('progress'), '0 / 5')
   assert.match(await text('toast'), /Try again/)
-  for (const [index, [power, draw]] of [[44, 8], [34, 17], [44, 12], [48, 12], [52, 12]].entries()) {
+  for (const [index, [power, draw]] of [[46, 8], [42, 17], [49, 12], [53, 12], [58, 12]].entries()) {
     await shoot(power, draw)
     assert.equal(await text('progress'), (index + 1) + ' / 5', await text('toast'))
   }
