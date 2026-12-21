@@ -57,6 +57,10 @@
           <svg viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 0 6M3 4v5h5"/><path d="M10 8.5v7l5.5-3.5Z"/></svg>
           <span>Replay</span>
         </button>
+        <button class="glass mode" id="copyShot" title="Copy shot link" aria-label="Copy shot link" hidden>
+          <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.08-7.08L11.75 5.2M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.08 7.08l1.71-1.74"/></svg>
+          <span>Copy link</span>
+        </button>
         <button class="glass" id="camera" title="Change camera (C)" aria-label="Change camera">
           <svg viewBox="0 0 24 24">
             <path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1v-11q0-1 1-1Z" />
@@ -199,7 +203,10 @@
       <h2 id="replayTitle">Replay famous breaks</h2>
       <div id="breaks"></div>
       <div id="historyPanel" hidden>
-        <p id="match"></p>
+        <div id="replayMeta">
+          <p id="match"></p>
+          <button id="copyBreak" aria-label="Copy break link" aria-live="polite">Copy link</button>
+        </div>
         <p>Gold marks the ball and pocket. Finish with the white in the mint circle. Positions are estimated from <a id="broadcast" target="_blank" rel="noopener noreferrer">the broadcast ↗</a>.</p>
         <div id="milestones"></div>
         <div id="timeline"></div>

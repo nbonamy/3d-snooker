@@ -47,6 +47,7 @@ shots[28].hint = 'Pot the last red into the middle · Go down for the black'
 shots[35].hint = 'Final black for the title and 147'
 
 export const hendry = {
+  slug: 'hendry-147',
   key: 'snooker.hendry.1997',
   title: 'Hendry’s deciding-frame 147',
   event: '1997 Charity Challenge final',

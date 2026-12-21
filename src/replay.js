@@ -13,6 +13,46 @@ import { ballColours, diagram } from './tablePreview.js'
 export const breaks = [worldOpen, murphy, selby, thorburn, hendry, hurricane, masters, maximum, century]
 const $ = id => document.getElementById(id)
 
+export function readReplayLink(href) {
+  const params = new URL(href).searchParams
+  if (!params.has('replay')) return null
+  const replay = breaks.find(b => b.slug === params.get('replay'))
+  const shot = params.get('shot')
+  // An old or mistyped shot link still takes the player to the break.
+  const index = replay && /^[1-9]\d*$/.test(shot) && Number(shot) <= replay.shots.length
+    ? Number(shot) - 1 : undefined
+  return { replay, index }
+}
+
+export function replayUrl(href, replay, index) {
+  const url = new URL(href)
+  if (replay) url.searchParams.set('replay', replay.slug)
+  else url.searchParams.delete('replay')
+  if (index === undefined) url.searchParams.delete('shot')
+  else url.searchParams.set('shot', index + 1)
+  return url.href
+}
+
+// Changing shots should neither reload the table nor fill browser history.
+export function setReplayLink(replay, index) {
+  const href = replayUrl(location.href, replay, index)
+  if (href !== location.href) history.replaceState(history.state, '', href)
+  const shot = index === undefined ? '' : ' · Shot ' + (index + 1)
+  document.title = replay ? replay.title + shot + ' · Snooker' : 'Snooker'
+}
+
+export async function copyReplayLink(replay, index) {
+  // Share only the replay, without other query parameters or fragments.
+  const href = replayUrl(location.origin + location.pathname, replay, index)
+  try {
+    await navigator.clipboard.writeText(href)
+    return true
+  } catch {
+    window.prompt('Copy replay link', href)
+    return false
+  }
+}
+
 export class Replay extends Frame {
   constructor(replay, index, position) {
     super()
@@ -112,6 +152,7 @@ export function showReplays(frame, active, start, selected) {
   const dialog = $('replays')
   $('exitReplay').hidden = !active
   function select(replay) {
+    setReplayLink(replay)
     $('breaks').hidden = !!replay
     $('historyPanel').hidden = !replay
     $('replayTitle').textContent = replay?.title ?? 'Replay famous breaks'
@@ -119,6 +160,14 @@ export function showReplays(frame, active, start, selected) {
     if (!replay) return
 
     $('match').textContent = replay.match + ' · ' + replay.event
+    const copy = $('copyBreak')
+    copy.textContent = 'Copy link'
+    copy.onclick = async () => {
+      if (await copyReplayLink(replay)) {
+        copy.textContent = 'Copied'
+        setTimeout(() => { copy.textContent = 'Copy link' }, 1800)
+      }
+    }
     $('broadcast').href = replay.video + '&t=' + Math.max(0, replay.shots[0].time - 4) + 's'
     $('mastered').textContent = progress(replay)
     $('milestones').replaceChildren(...replay.milestones.map(([index, label]) => {

@@ -49,6 +49,7 @@ shots[28].hint = 'Last red · Clear the pink and find the middle'
 shots[35].hint = 'Black for the first 147 at the Crucible'
 
 export const thorburn = {
+  slug: 'thorburn-147',
   key: 'snooker.thorburn.1983',
   title: 'Thorburn’s first Crucible 147',
   event: '1983 World Championship',

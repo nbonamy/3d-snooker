@@ -29,6 +29,7 @@ shots[10].hint = 'Double the last red across the table to the middle'
 shots[17].hint = 'Black for the Masters title'
 
 export const masters = {
+  slug: 'john-higgins-64',
   key: 'snooker.masters.2006',
   title: 'John Higgins’s 64 clearance',
   event: '2006 Masters final',

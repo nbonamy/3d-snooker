@@ -55,6 +55,7 @@ shots[29].hint = 'Last black before the colours · Get back to baulk'
 shots[35].hint = 'Final black for 147'
 
 export const maximum = {
+  slug: 'fastest-147',
   key: 'snooker.maximum.1997',
   title: 'O’Sullivan’s fastest 147',
   event: '1997 World Championship · 5:08',

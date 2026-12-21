@@ -31,6 +31,8 @@ The layouts adapt [Cuestars potting and clearance challenges](https://www.cuesta
 
 Choose **Replay** or press **B**. Pick a break and start on any shot.
 
+Use **Copy link** in the shot picker to share the whole break, or at the table to share a specific shot. On a phone, tap the chain icon. Opening a shot link loads its original filmed layout. For example, `?replay=fastest-147&shot=4` opens shot 4 of O’Sullivan’s fastest maximum.
+
 - [**O’Sullivan’s record 153**](https://www.youtube.com/watch?v=vM3QucWQygg&t=37s) against Ryan Day in the 2026 World Open. Take green as a free red, follow it with black, then play all 15 reds. The last two go with pink.
 - [**Murphy’s Shoot Out 147**](https://www.youtube.com/watch?v=MfaQA98OAvk&t=1s) against Bulcsú Révész in 2023. Open the pack with the fourth red, or take the long red into the yellow pocket and screw back off the next black.
 - [**Selby’s world final 147**](https://www.youtube.com/watch?v=QCN0U6LsZtc&t=19s) against Luca Brecel in 2023. Split the pack off the fourth black or play the last red down the cushion.

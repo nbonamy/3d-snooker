@@ -3,7 +3,7 @@ import { makeView } from './view.js'
 import { Simulation, preview, strike, launchSpeed, R, guideLengths } from './physics.js'
 import { Frame, names } from './frame.js'
 import { Drill } from './drills.js'
-import { Replay, showReplays, rememberShot } from './replay.js'
+import { Replay, showReplays, rememberShot, readReplayLink, setReplayLink, copyReplayLink } from './replay.js'
 import { recordBreak, showLibrary } from './practice.js'
 import { ballColours } from './tablePreview.js'
 import { rolling, setMuted, sound, unlock } from './audio.js'
@@ -51,7 +51,7 @@ function update() {
   $('score').hidden = !!saved
   $('session').hidden = !saved
   $('best').hidden = !(frame instanceof Drill)
-  $('prevShot').hidden = $('nextShot').hidden = $('footage').hidden = !frame.shot
+  $('prevShot').hidden = $('nextShot').hidden = $('footage').hidden = $('copyShot').hidden = !frame.shot
   $('progress').hidden = $('retry').hidden = !!frame.shot
   $('reviewShot').hidden = !frame.played
   document.querySelector('footer').hidden = !!frame.played
@@ -284,6 +284,7 @@ function playPosition(position, retry = false) {
   frame = position
   drag = null
   if (!retry) {
+    setReplayLink(frame.replay, frame.index)
     const [white] = frame.balls
     aim(guides ? Math.atan2(frame.target.x - white.x, white.z - frame.target.z) : neutralAim())
     power.value = 42
@@ -299,6 +300,10 @@ function replayLibrary(selected) {
   showReplays(frame, !!saved, openShot, selected)
 }
 $('replay').onclick = $('menuReplay').onclick = () => replayLibrary()
+$('replays').onclose = () => setReplayLink(frame.replay, frame.index)
+$('copyShot').onclick = async () => {
+  if (await copyReplayLink(frame.replay, frame.index)) toast('Shot link copied')
+}
 $('prevShot').onclick = () => openShot(frame.index - 1)
 $('nextShot').onclick = () => openShot(frame.index + 1)
 $('retryShot').onclick = () => playPosition(frame.retryShot(), true)
@@ -314,6 +319,7 @@ function drillAim() {
   else aimAtTarget()
 }
 function startDrill(game) {
+  if (frame.shot) setReplayLink()
   if (!saved) saved = { frame, state: { ...state }, power: power.value }
   frame = game
   stroke = sim = drag = null
@@ -324,6 +330,7 @@ function startDrill(game) {
   toast(game.spec.task, 3400)
 }
 function resume() {
+  if (frame.shot) setReplayLink()
   frame = saved.frame
   Object.assign(state, saved.state)
   power.value = saved.power
@@ -474,7 +481,7 @@ function animate(ms) {
   now = ms / 1000
   const dt = Math.min(0.5, now - last)
   last = now
-  if (modalOpen()) {
+  if (modalOpen() && state.balls) {
     rolling(null)
     return view.idle(now)
   }
@@ -505,4 +512,7 @@ function animate(ms) {
 }
 update()
 toast('')
+const link = readReplayLink(location.href)
+if (link?.index !== undefined) openShot(link.index, link.replay)
+else if (link) replayLibrary(link.replay)
 requestAnimationFrame(animate)

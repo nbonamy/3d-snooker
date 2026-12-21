@@ -63,6 +63,7 @@ shots[29].hint = 'Take pink and leave the last red'
 shots[37].hint = 'Black for 153'
 
 export const worldOpen = {
+  slug: 'record-153',
   key: 'snooker.record.2026',
   title: 'O’Sullivan’s record 153',
   event: '2026 World Open',

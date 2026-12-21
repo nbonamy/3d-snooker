@@ -50,6 +50,7 @@ last.hint = 'Final in-off · Black in gold, white in mint'
 last.task = 'Recreate the final in-off. Pot the black in gold and send the white into the marked middle pocket.'
 
 export const century = {
+  slug: '1000th-century',
   key: 'snooker.century.2019',
   title: 'O’Sullivan’s 1,000th century',
   event: '2019 Players Championship final',

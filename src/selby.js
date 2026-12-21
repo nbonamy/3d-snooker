@@ -50,6 +50,7 @@ shots[28].hint = 'Last red · Down the cushion for the black'
 shots[35].hint = 'Black for the first 147 in a world final'
 
 export const selby = {
+  slug: 'selby-147',
   key: 'snooker.selby.2023',
   title: 'Selby’s world final 147',
   event: '2023 World Championship final',

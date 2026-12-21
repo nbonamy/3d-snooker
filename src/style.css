@@ -749,6 +749,7 @@ nav .mode {
   :root { --pad: 8px }
   #score { padding: 0 6px; gap: 4px }
   #score strong { font-size: 15px; min-width: 17px }
+  #session:has(#prevShot:not([hidden])) { width: max-content }
   nav { gap: 3px }
 }
 
@@ -799,7 +800,9 @@ nav .mode {
   align-items: center;
   gap: 12px;
 }
-#match { text-wrap: balance; }
+#replayMeta { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+#replays #match { margin: 0; text-wrap: balance }
+#copyBreak { color: var(--gold); font-size: 13px; min-height: 36px; flex-shrink: 0 }
 #milestones { margin: 18px 0; align-items: stretch }
 #milestones button {
   flex: 1;
@@ -842,7 +845,7 @@ nav .mode {
   gap: 23px;
 }
 #reviewShot .gold { height: 42px }
-#replays #historyPanel p { margin-top: 9px }
+#replays #historyPanel > p { margin-top: 9px }
 #library:has(#returnFrame:not([hidden])) #choices svg { max-height: 76px }
 @media (max-width: 700px) {
   #library:has(#returnFrame:not([hidden])) #choices svg { max-height: 48px }

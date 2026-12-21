@@ -1,6 +1,7 @@
 import { cases } from './replay-cases.js'
 import { century } from '../src/century.js'
 import { attempts } from './century-shots.js'
+import { maximumAttempts } from './maximum-shots.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -13,6 +14,10 @@ try {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   await page.addInitScript(() => {
     window.requestAnimationFrame = fn => { window.tick = fn }
+    // Keep test links out of the system clipboard.
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async url => { window.copied = url } },
+    })
   })
   await mkdir('.check', { recursive: true })
   await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
@@ -64,6 +69,7 @@ try {
   await capture('matched')
   await click('advanceShot')
   assert.equal(await text('drillName'), 'Shot 28 / 36')
+  assert.equal(new URL(page.url()).searchParams.get('shot'), '28')
   await click('prevShot')
   assert.equal(await text('run'), '100')
   await click('choose')
@@ -95,6 +101,9 @@ try {
     await click('milestones [data-shot="0"]')
     for (const [i, controls] of solutions.entries()) {
       const shot = replay.shots[i]
+      const { searchParams } = new URL(page.url())
+      assert.equal(searchParams.get('replay'), replay.slug)
+      assert.equal(searchParams.get('shot'), String(i + 1))
       assert.equal(await page.getAttribute('#footage', 'href'), replay.video + '&t=' + Math.max(0, shot.time - 4) + 's')
       assert.equal(await text('run'), String(shot.score))
       if (replay.milestones.some(([index]) => index === i)) {
@@ -172,14 +181,56 @@ try {
   assert.ok(await page.isVisible('#breaks'))
   await click('replays form button')
   assert.equal(await text('drillName'), 'Shot 2 / 36')
+  await page.waitForURL(/replay=1000th-century&shot=2/)
   await click('menu')
   await click('menuPractice')
   await click('drill-mix')
   assert.equal(await text('progress'), '0 / 10')
+  assert.ok(!new URL(page.url()).searchParams.has('replay'))
   await click('menu')
   await click('menuReplay')
   await click('exitReplay')
   assert.ok(await page.isVisible('#score'))
+  const { origin, pathname } = new URL(page.url())
+  const link = origin + pathname + '?replay=fastest-147'
+  await page.goto(link + '&shot=4')
+  await page.waitForSelector('#copyShot')
+  await render()
+  assert.equal(await text('drillName'), 'Shot 4 / 36')
+  assert.match(await page.title(), /fastest 147 · Shot 4/)
+  await click('copyShot')
+  assert.equal(await page.evaluate(() => window.copied), link + '&shot=4')
+  await capture('linked-shot')
+  await click('choose')
+  assert.equal(page.url(), link)
+  await click('copyBreak')
+  assert.equal(await page.evaluate(() => window.copied), link)
+  await page.reload()
+  await page.waitForSelector('#historyPanel')
+  await render()
+  assert.match(await text('replayTitle'), /fastest 147/)
+  await click('timeline [data-shot="3"]')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.reload()
+  await page.waitForSelector('#copyShot')
+  assert.match(await play(...maximumAttempts[3]), /Shot matched/)
+  await click('advanceShot')
+  assert.equal(page.url(), link + '&shot=5')
+  await click('menu')
+  await click('restart')
+  assert.equal(page.url(), origin + pathname)
+  assert.equal(await page.title(), 'Snooker')
+  assert.ok(await page.isVisible('#score'))
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.goto(origin + pathname + '?replay=record-153&shot=38&source=test#game')
+  await page.waitForSelector('#copyShot')
+  await page.evaluate(() => document.fonts.ready)
+  await render()
+  const session = await page.locator('#session').boundingBox()
+  const copy = await page.locator('#copyShot').boundingBox()
+  assert.ok(session.x + session.width + 4 < copy.x, 'Copy shot link overlaps the three-digit score')
+  await click('copyShot')
+  assert.equal(await page.evaluate(() => window.copied), origin + pathname + '?replay=record-153&shot=38')
   assert.deepEqual(errors, [])
   console.log('All replay shots, retry, progress, mobile and frame resume passed')
 } finally {

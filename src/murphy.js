@@ -52,6 +52,7 @@ shots[25].hint = 'Black for the century · Get back to the reds'
 shots[35].hint = 'Black for the first Shoot Out 147'
 
 export const murphy = {
+  slug: 'murphy-147',
   key: 'snooker.murphy.2023',
   title: 'Murphy’s Shoot Out 147',
   event: '2023 Shoot Out',

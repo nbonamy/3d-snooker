@@ -29,6 +29,7 @@ shots[6].hint = 'Past the black · Long red into the same corner'
 shots[16].hint = 'Pink to take the lead'
 
 export const hurricane = {
+  slug: 'alex-higgins-69',
   key: 'snooker.hurricane.1982',
   title: 'Alex Higgins’s 69',
   event: '1982 World Championship semi-final',
