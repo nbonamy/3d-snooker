@@ -35,6 +35,31 @@ try {
   await page.click('#camera')
   await page.waitForTimeout(1500)
   await shot('cue')
+  // A higher sight line should reveal more cloth above the pack. Include
+  // horizontal hand drift to check the scoring aim survives a height change.
+  const cueDrag = async (from, to, label) => {
+    await page.mouse.move(640, from)
+    await page.mouse.down()
+    await page.mouse.move(663, to, { steps: 12 })
+    await page.mouse.up()
+    await page.waitForTimeout(400)
+    const image = await shot(label)
+    return page.evaluate(async data => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))]))
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.drawImage(bitmap, 0, 0, 160, 100)
+      const pixels = ctx.getImageData(40, 0, 80, 50).data
+      let cloth = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 1] > pixels[i] + 30 && pixels[i + 1] > pixels[i + 2] + 15) cloth++
+      }
+      return cloth / 4000
+    }, image.toString('base64'))
+  }
+  const high = await cueDrag(570, 160, 'cue-high')
+  const low = await cueDrag(160, 730, 'cue-low')
+  assert.ok(high > low + 0.2, 'Cue height did not change the view')
+  await page.keyboard.press('0')
   await page.keyboard.press('c')
   await page.waitForTimeout(1500)
   await shot('overhead')

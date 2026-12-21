@@ -16,7 +16,8 @@ let saved
 let frame = new Frame()
 const view = await makeView(canvas, frame.balls)
 const home = { zoom: 1, yaw: 0, pitch: 0, panX: 0, panY: 0 }
-const state = { ...home, angle: -0.0492, tip: { x: 0, y: 0 }, mode: 0 }
+const defaultCueHeight = 0.28
+const state = { ...home, cueHeight: defaultCueHeight, angle: -0.0492, tip: { x: 0, y: 0 }, mode: 0 }
 let sim,
   stroke,
   drag,
@@ -250,7 +251,7 @@ $('camera').onclick = () => {
   if (sim || stroke) return
   state.mode = (state.mode + 1) % 3
   Object.assign(state, home)
-  toast(['Table view', 'Cue view · Drag to aim', 'Overhead view'][state.mode], 1200)
+  toast(['Table view', 'Cue view · Drag ↔ to aim, ↕ for height', 'Overhead view'][state.mode], 1600)
   dirty = true
 }
 $('sound').onclick = () => {
@@ -374,6 +375,11 @@ canvas.onpointermove = (e) => {
   const { clientX: x, clientY: y } = e
   const dx = x - drag.x,
     dy = y - drag.y
+  // Lock the gesture so lifting the camera cannot disturb a lined-up shot.
+  if (state.mode === 1 && !drag.axis) {
+    if (!e.shiftKey && Math.hypot(dx, dy) < 3) return
+    drag.axis = !e.shiftKey && Math.abs(dy) > Math.abs(dx) ? 'height' : 'aim'
+  }
   drag.x = x
   drag.y = y
   if (drag.camera === 'pan') {
@@ -385,6 +391,8 @@ canvas.onpointermove = (e) => {
   } else if (drag.place) {
     const p = view.ground(x, y)
     if (p) frame.place(p.x, p.z)
+  } else if (state.mode === 1 && drag.axis === 'height') {
+    state.cueHeight = clamp(state.cueHeight * Math.exp(-4 * dy / innerHeight), 0.13, 1.65)
   } else if (e.shiftKey || state.mode === 1) aim(state.angle + dx * (e.shiftKey ? 0.00012 : 0.0026))
   else {
     const p = view.ground(x, y),
@@ -409,7 +417,8 @@ window.onkeydown = (e) => {
   if ([' ', 'b', 'd'].includes(key)) showPicker(false)
   if (key === 'escape') return $('menu').click()
   if (key === 'm' && !e.repeat) return $('sound').click()
-  if (key === '0' && state.mode === 0 && !e.metaKey && !e.ctrlKey) {
+  if (key === '0' && state.mode !== 2 && !e.metaKey && !e.ctrlKey) {
+    if (state.mode === 1) state.cueHeight = defaultCueHeight
     Object.assign(state, home)
     dirty = true
     return

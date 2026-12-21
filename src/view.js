@@ -120,7 +120,10 @@ export async function makeView(canvas, balls) {
     }
     camera.up.set(0, 1, 0)
     if (mode === 1) {
-      camera.position.set(a.x - dx * 0.79, 0.28, a.z - dz * 0.79)
+      // Pull back as the eye rises so the white and long pots stay in frame.
+      const height = state.cueHeight
+      const back = Math.max(0.79, 0.51 + height)
+      camera.position.set(a.x - dx * back, height, a.z - dz * back)
       target.set(a.x + dx * 0.49, 0, a.z + dz * 0.49)
       camera.fov = 38
     } else if (mode === 2) {

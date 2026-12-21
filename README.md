@@ -4,7 +4,9 @@
 
 Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin, choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
 
-In table view, **⌘-drag** or right-drag to orbit, hold **Shift** with either gesture to pan, and scroll to zoom. Press **0** to reset the camera. Replay opens in your current view.
+In cue view, drag up or down to adjust your eye height. Drag left or right to aim. The first direction of each drag locks it to one control.
+
+In table view, **⌘-drag** or right-drag to orbit and hold **Shift** with either gesture to pan. In either view, scroll to zoom and press **0** to reset the camera. Replay opens in your current view.
 
 On touchscreens, tap the cue ball in the bottom left to enlarge it, then tap or drag to set spin. You can also slide straight from the small ball onto the large one. The crosshairs help you set pure side, follow or draw. Tap **Centre** to reset or **Done** to close.
 
