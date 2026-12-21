@@ -9,7 +9,6 @@ function straight(x, z, distance, stop = false) {
   return { name: stop ? 'Stop shot' : 'Long red', cue: behind(distance), object: [x, z], zone: stop ? behind(D) : null }
 }
 const row = (n, start, end) => Array.from({ length: n }, (_, i) => [0, start + (end - start) * i / (n - 1)])
-const centreGap = (spots[4][1] - spots[6][1]) / 16
 const redPairs = [[0.61, 0.33], [0.94, 0.47], [1.24, 0.63], [1.63, 0.78], [2.05, 0.96]]
 
 export const drills = [
@@ -31,9 +30,10 @@ export const drills = [
   },
   {
     id: 'centre', name: 'Centre line', redsOnly: true,
-    task: 'Clear all 15 reds between the brown and pink spots.',
-    cue: [0.4, -0.317],
-    reds: row(15, spots[6][1] + centreGap, spots[4][1] - centreGap),
+    task: 'Clear 15 reds lined up from brown through blue to pink.',
+    cue: [0.4, -0.491],
+    // Blue is off the midpoint. Space each half separately and share the blue spot.
+    reds: [...row(8, spots[6][1], spots[5][1]).slice(0, -1), ...row(8, spots[5][1], spots[4][1])],
   },
   {
     id: 'colours', name: 'The colours',

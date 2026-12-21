@@ -59,16 +59,19 @@ test('the ten red mix alternates long pots and controlled stops, including retri
   assert.ok(game.complete)
 })
 
-test('centre line has only the white and fifteen evenly spaced reds between pink and brown', () => {
+test('centre line has only the white and fifteen reds covering pink, blue and brown', () => {
   const game = new Drill(drills.find((d) => d.id === 'centre'))
   const active = game.balls.filter((b) => !b.down)
   assert.equal(active.length, 16)
   assert.equal(active[0].value, 0)
-  const gap = (spots[4][1] - spots[6][1]) / 16
-  for (const [i, b] of active.slice(1).entries()) {
+  const reds = active.slice(1)
+  assert.equal(reds[0].z, spots[6][1])
+  assert.equal(reds[7].z, spots[5][1])
+  assert.equal(reds[14].z, spots[4][1])
+  for (const [i, b] of reds.entries()) {
     assert.equal(b.value, 1)
     assert.equal(b.x, 0)
-    assert.ok(Math.abs(b.z - (spots[6][1] + gap * (i + 1))) < 1e-10)
+    if (i % 7 !== 0) assert.ok(Math.abs(reds[i - 1].z + reds[i + 1].z - 2 * b.z) < 1e-10)
   }
   assert.equal(game.goal, 15)
   const pair = active.slice(1, 3)
