@@ -103,6 +103,16 @@ try {
       }
       const verdict = await play(...controls)
       assert.match(verdict, /Shot matched/, replay.title + ' shot ' + (i + 1) + ' · ' + verdict)
+      if (shot.freeBall) {
+        await click('advanceShot')
+        assert.equal(await text('drillName'), 'Shot 2 / 38')
+        assert.equal(await text('metric'), '1 →')
+        assert.equal(await text('run'), '8')
+        // From the actual green leave this finishes 2 cm away. Loading the
+        // filmed layout here would give 8 cm with exactly the same controls.
+        assert.equal(await play(-292, 59, 3, 0), 'Shot matched · 2 cm from centre')
+        await click('prevShot')
+      }
       await click(shot.final ? 'advanceShot' : 'nextShot')
     }
     assert.equal(await text('mastered'), count + ' of ' + count + ' matched')

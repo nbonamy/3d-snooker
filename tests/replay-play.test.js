@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Replay } from '../src/replay.js'
 import { century } from '../src/century.js'
+import { worldOpen } from '../src/worldOpen.js'
 import { spots } from '../src/physics.js'
 
 function pot(game, ...pots) {
@@ -12,6 +13,36 @@ function pot(game, ...pots) {
   }
   return game.finish({ first: pots[0], pots })
 }
+
+test('the 153 starts with green as a free red and keeps all fifteen reds for the break', () => {
+  const { shots } = worldOpen
+  assert.equal(shots.length, 38)
+  assert.deepEqual(shots.map(s => s.value), [3, 7, ...Array(13).fill([1, 7]).flat(), 1, 6, 1, 6, 2, 3, 4, 5, 6, 7])
+  assert.deepEqual(shots.slice(0, 3).map(s => s.score), [1, 8, 9])
+  assert.deepEqual(shots.slice(-8).map(s => s.score), [120, 126, 128, 131, 135, 140, 146, 153])
+  const game = new Replay(worldOpen, 0)
+  assert.equal(game.target.value, 3)
+  assert.notDeepEqual([game.target.x, game.target.z], spots[3])
+  game.balls[0].x = -0.5
+  pot(game, game.target)
+  const next = game.continuePlay()
+  assert.equal(next.target.value, 7)
+  assert.equal(next.balls[0].x, -0.5)
+  assert.equal(next.balls.filter(b => b.value === 1 && !b.down).length, 15)
+  assert.deepEqual([next.balls[2].x, next.balls[2].z], spots[3])
+  assert.equal(next.balls[2].down, false)
+  assert.equal(shots[2].balls.filter(b => b.value === 1 && !b.down).length, 15)
+})
+
+test('potting another colour does not complete the free ball', () => {
+  const game = new Replay(worldOpen, 0)
+  game.target.z = 0.9
+  assert.equal(pot(game, game.balls[4]), 'Wrong ball first')
+  const next = game.continuePlay()
+  assert.equal(next.index, 0)
+  assert.equal(next.target.z, 0.9)
+  assert.equal(next.balls[4].down, false)
+})
 
 test('continue keeps the actual leave and disturbed reds, even outside the zone', () => {
   const game = new Replay(century, 0)

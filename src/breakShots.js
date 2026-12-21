@@ -4,7 +4,7 @@ import { ball, pockets, spots } from './physics.js'
 // L and R are black-end corners, M is middle, Y and G the baulk corners.
 const holes = { L: 4, R: 1, LM: 3, RM: 0, LY: 5, RG: 2 }
 
-export function breakShots({ rows, reds, moves = {}, colours, finish, inOff }) {
+export function breakShots({ rows, reds, moves = {}, colours, finish, inOff, openingFreeBall = false }) {
   // The table renderer always expects the white, six colours and fifteen reds.
   const positions = Array.from({ length: 15 }, (_, j) => reds[j] ?? [0, 0])
   const firstColour = rows.findLastIndex(row => row[2] === 1) + 2
@@ -28,10 +28,12 @@ export function breakShots({ rows, reds, moves = {}, colours, finish, inOff }) {
     const before = score
     const final = i === rows.length - 1
     const cuePocket = final && inOff ? pockets[holes[inOff]] : undefined
-    if (!cuePocket) score += value
+    // Keep the nominated colour as the physical target. It scores as a red.
+    const freeBall = openingFreeBall && i === 0
+    if (!cuePocket) score += freeBall ? 1 : value
     const next = final ? finish : rows[i + 1]
     const zone = cuePocket ? { x: cuePocket.x, z: cuePocket.z, radius: 0.13 }
       : { x: next[0] / 1000, z: next[1] / 1000, radius: 0.18 }
-    return { balls, target, value, before, score, pocket: pockets[holes[pocket]], time, zone, final, cuePocket, clearance }
+    return { balls, target, value, before, score, pocket: pockets[holes[pocket]], time, zone, final, cuePocket, clearance, freeBall }
   })
 }

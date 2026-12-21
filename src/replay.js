@@ -7,9 +7,10 @@ import { hendry } from './hendry.js'
 import { thorburn } from './thorburn.js'
 import { selby } from './selby.js'
 import { murphy } from './murphy.js'
+import { worldOpen } from './worldOpen.js'
 import { ballColours, diagram } from './tablePreview.js'
 
-export const breaks = [murphy, selby, thorburn, hendry, hurricane, masters, maximum, century]
+export const breaks = [worldOpen, murphy, selby, thorburn, hendry, hurricane, masters, maximum, century]
 const $ = id => document.getElementById(id)
 
 export class Replay extends Frame {
@@ -44,9 +45,9 @@ export class Replay extends Frame {
   continuePlay() {
     if (this.shot.final && this.target.down) return null
     const { shots } = this.replay
-    const { value, clearance } = this.shot
+    const { value, clearance, freeBall } = this.shot
     const made = this.target.down || this.pots.some(b =>
-      value === 1 ? b.value === 1 : !clearance && b.value > 1)
+      value === 1 || freeBall ? b.value === 1 : !clearance && b.value > 1)
     let index = this.index + Number(made)
     // A cannon can remove several reds. Keep the colour after the last red.
     if (!this.balls.some(b => b.value === 1 && !b.down))
@@ -127,12 +128,13 @@ export function showReplays(frame, active, start, selected) {
       return button
     }))
     const results = record(replay)
-    $('timeline').replaceChildren(...replay.shots.map(({ value, before, score }, i) => {
+    $('timeline').replaceChildren(...replay.shots.map(({ value, before, score, freeBall }, i) => {
       const button = document.createElement('button')
       button.dataset.shot = i
       button.style.setProperty('--ball', ballColours[value])
       const result = results[i] === '2' ? 'Matched' : results[i] === '1' ? 'Potted' : ''
-      const label = 'Shot ' + (i + 1) + ' · ' + names[value] + ' · ' + before + ' → ' + score
+      const name = names[value] + (freeBall ? ' as a free ball' : '')
+      const label = 'Shot ' + (i + 1) + ' · ' + name + ' · ' + before + ' → ' + score
       button.title = button.ariaLabel = result ? label + ' · ' + result : label
       button.classList.toggle('selected', frame.replay === replay && frame.index === i)
       button.innerHTML = '<i></i>' + (i + 1) + '<small>' + (result === 'Matched' ? '✓' : result ? '●' : '') + '</small>'
