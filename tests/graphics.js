@@ -18,9 +18,14 @@ try {
     }
     // Count actual WebGL draws, including offscreen passes, with a controlled clock.
     window.draws = 0
+    window.triangles = 0
     for (const key of ['drawArrays', 'drawElements']) {
       const draw = gl[key]
-      gl[key] = function (...args) { window.draws++; return draw.apply(this, args) }
+      gl[key] = function (...args) {
+        window.draws++
+        if (args[0] === this.TRIANGLES) window.triangles += args[key === 'drawElements' ? 1 : 2] / 3
+        return draw.apply(this, args)
+      }
     }
     window.requestAnimationFrame = fn => { window.tick = fn }
     window.framesDrawn = count => {
@@ -75,9 +80,19 @@ try {
   await pick('low')
   const low = await dimensions()
   assert.ok(low[0] < medium[0] && low[1] < medium[1])
+  assert.ok(low[0] * low[1] <= 640000)
   assert.equal(low[2], 'basic')
   assert.equal(await draw(60), 0, 'Low still redraws an idle table')
   await capture('low')
+  // Measure work submitted per aim change, independent of the test GPU's speed.
+  await page.keyboard.press('ArrowLeft')
+  const triangles = await page.evaluate(() => {
+    window.triangles = 0
+    window.framesDrawn(1)
+    return window.triangles
+  })
+  assert.ok(triangles > 0 && triangles < 100000, 'Low drew ' + triangles + ' triangles while aiming')
+  await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowUp')
   passes.low = await draw(1)
   assert.ok(passes.low > 0)

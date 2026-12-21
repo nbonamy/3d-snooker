@@ -2,7 +2,7 @@
 
 [Play a frame](https://games.bonamy.fr/snooker/) with a friend online or on the same device. The game runs in a WebGL 2 browser.
 
-Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin, choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
+Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustments. Drag the spot on the white to set spin. For precise placement, click the magnifier next to **Cue tip** or tap the white on a touchscreen. Choose power, then press Space or **Shoot**. An amber dot marks a shot that will stop short. Press C to switch between table, cue and overhead views. Drag the white inside the D before the break or after an in-off.
 
 Open the game menu with **Esc**. **Controls** lists the shot and camera gestures. **Options** previews the cloth colour and aiming guides, and saves your choices in this browser.
 
@@ -11,7 +11,7 @@ Open the game menu with **Esc**. **Controls** lists the shot and camera gestures
 - **Hard** shows the first 50 cm of aim and up to 14 cm after a close contact.
 - **Pro** removes the guides and automatic aim. Practice and Replay still mark their objectives.
 
-For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting, reduces resolution and turns off the flames. **Low** uses simpler lighting and a smaller image. Both lower settings stop redrawing a still table. You can change quality mid-frame without changing the physics or your opponent’s settings.
+For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting, reduces resolution and turns off the flames. **Low** reduces resolution further and simplifies room details and lighting. Both lower settings stop redrawing a still table. You can change quality mid-frame without changing the physics or your opponent’s settings.
 
 In cue view, drag up or down to adjust your eye height. Drag left or right to aim. The first direction of each drag locks it to one control.
 

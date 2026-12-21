@@ -344,6 +344,12 @@ export function preview(frame, angle, speed, tip, limits) {
   const [cue, ...objects] = frame.balls
   const p = ball(0, cue.x, cue.z)
   strike(p, angle, speed, tip.x, tip.y)
+  // The white travels straight until first contact. Check perpendicular
+  // distance once instead of testing every ball at every simulation step.
+  // Keep the full set for the curved paths after impact.
+  const dx = Math.sin(angle), dz = -Math.cos(angle)
+  const candidates = objects.filter(o => !o.down &&
+    Math.abs((o.x - cue.x) * dz - (o.z - cue.z) * dx) <= D + 1e-8)
   const line = { legal: true }
   while (p.vx || p.vz || p.a || p.b) {
     const n = substeps(Math.hypot(p.vx, p.vz))
@@ -352,13 +358,13 @@ export function preview(frame, angle, speed, tip, limits) {
       const reachedRail = travel(p, dt)
       if (limits && limits.incoming !== Infinity && Math.hypot(p.x - cue.x, p.z - cue.z) > limits.incoming)
         return {
-          x: cue.x + Math.sin(angle) * limits.incoming,
-          z: cue.z - Math.cos(angle) * limits.incoming,
+          x: cue.x + dx * limits.incoming,
+          z: cue.z + dz * limits.incoming,
           partial: true,
         }
       if (reachedRail) return { ...line, x: p.x, z: p.z }
-      for (const hit of objects) {
-        if (hit.down || Math.abs(hit.x - p.x) >= D || Math.abs(hit.z - p.z) >= D) continue
+      for (const hit of candidates) {
+        if (Math.abs(hit.x - p.x) >= D || Math.abs(hit.z - p.z) >= D) continue
         const q = { ...hit }
         if (!collide(p, q, dt, line)) continue
         line.hit = hit

@@ -12,7 +12,7 @@ import fragment from './club.glsl?raw'
 const profiles = {
   high: { mode: 'auto', density: 2, pixels: 4e6, fire: true },
   medium: { mode: 'auto', density: 1.25, pixels: 2e6 },
-  low: { mode: 'basic', density: 1, pixels: 1e6 },
+  low: { mode: 'basic', density: 1, pixels: 640000 },
 }
 
 // The original Git pin predates rendering.materials.shader. Keep the same
@@ -73,7 +73,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     scene?.renderer.resetState()
     const materials = basic ? {} : rendering.materials
     const world = {
-      build: () => buildModel(parts, cue),
+      build: () => buildModel(parts, cue, basic),
       textures: basic ? {} : { hide: leatherMap() },
       assets,
       atlasSize,

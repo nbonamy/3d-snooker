@@ -94,6 +94,9 @@ dialog {
   backdrop-filter: blur(16px);
   border-radius: 18px;
 }
+canvas[data-quality="low"] ~ :is(header, footer) .glass {
+  backdrop-filter: none;
+}
 h1,
 h2 {
   font:
@@ -231,6 +234,17 @@ strong {
   padding-left: 14px;
   min-width: 158px;
   justify-content: flex-start;
+}
+#tipZoom {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  margin: 0 -9px 0 -6px;
+  color: var(--gold);
+}
+#tipZoom[aria-expanded=true] path:last-child {
+  display: none;
 }
 .tipFace {
   width: 54px;
@@ -592,7 +606,8 @@ dialog .gold {
     min-width: 0;
     padding: 8px;
   }
-  #spin > #tip + div {
+  #spin > #tip + div,
+  #tipZoom {
     display: none;
   }
   #stroke {

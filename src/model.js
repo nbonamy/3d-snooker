@@ -25,7 +25,7 @@ export const colours = [
   [0.006, 0.005, 0.009],
 ]
 
-function pocketIron(b, side, r) {
+function pocketIron(b, side, r, low) {
   // The middle bow folds back parallel to the rail. The corner bow
   // splays out to meet two perpendicular plates. Local +Z faces out.
   const radius = r - (side ? 0.009 : 0.005)
@@ -44,19 +44,20 @@ function pocketIron(b, side, r) {
     [0.98, 0.034], [1, 0.026], [0.97, 0.016], [0.85, 0.006],
     [0.82, -0.005], [0.88, -0.03], [0.96, -0.05], [0.94, -0.054], [0.16, -0.052],
   ]
-  // Each half has 24 steps around the mouth, three rolling over the
-  // plate and one closing the end. The inner arc runs tangent to the jaw.
-  b.patch(56, section.length - 1, (u, v) => {
-    const row = Math.round(Math.abs(u - 0.5) * 56)
-    const t = Math.min(row / 24, 1), s = 1 - t
+  // Keep the three folds over each plate and the closing row at both resolutions.
+  const steps = low ? 12 : 24
+  const rows = 2 * (steps + 4)
+  b.patch(rows, section.length - 1, (u, v) => {
+    const row = Math.round(Math.abs(u - 0.5) * rows)
+    const t = Math.min(row / steps, 1), s = 1 - t
     const a = Math.min(angle, t * length / radius)
     const tail = Math.max(0, t * length - arc)
     const x = radius * Math.sin(a) + tail * Math.cos(a)
     const z = radius * Math.cos(a) - tail * Math.sin(a)
     const ox = 3 * s * s * t * x1 + 3 * s * t * t * x2 + t ** 3 * x3
     const oz = (s + 3 * t) * s * s * height + 3 * s * t * t * z2 + t ** 3 * z3
-    const [w, y] = row === 28 ? [0.45, 0.008] : section[Math.round(v * (section.length - 1))]
-    const bend = Math.min(3, Math.max(0, row - 24)) * pi / 6
+    const [w, y] = row === steps + 4 ? [0.45, 0.008] : section[Math.round(v * (section.length - 1))]
+    const bend = Math.min(3, Math.max(0, row - steps)) * pi / 6
     return [
       Math.sign(u - 0.5) * (x + (ox - x) * w),
       y - 0.002 * t ** 8 - (1 - Math.cos(bend)) * (y + 0.054) * 0.2,
@@ -67,10 +68,10 @@ function pocketIron(b, side, r) {
   b.contour(0, 0, 0, [
     [r + 0.025, -0.006], [r, -0.0002], [r - 0.002, -0.001], [r - 0.004, -0.004],
     [r - 0.008, -0.016], [r - 0.015, -0.044], [r - 0.018, -0.064], [0, -0.066],
-  ], [0.022, 0.01, 0.004, 22], 64)
+  ], [0.022, 0.01, 0.004, 22], low ? 32 : 64)
 }
 
-function table(b) {
+function table(b, low) {
   b.box(0, -0.021, 0, 2 * W + 0.17, 0.042, 2 * L + 0.17, [0.008, 0.313, 0.105, 2], 14)
   // Sweep a rounded cushion section along the same noses as the solver.
   for (const path of rails) {
@@ -152,9 +153,9 @@ function table(b) {
   for (const { x, z, r } of pockets) {
     const side = z === 0
     b.group(x, 0, z, Math.atan2(Math.sign(x), Math.sign(z)), () => {
-      pocketIron(b, side, r)
+      pocketIron(b, side, r, low)
       for (const s of [-1, 1]) {
-        for (let j = 0; j < 12; j++) {
+        for (let j = 0; j < 12; j += low ? 2 : 1) {
           const pt = (t, h, r) => [r * Math.sin(t), h, r * Math.cos(t)]
           const t = (j * pi) / 6
           b.tube(
@@ -167,7 +168,7 @@ function table(b) {
             0.0024,
             [0.72, 0.59, 0.395, 18],
             false,
-            10,
+            low ? 4 : 10,
           )
         }
       }
@@ -198,17 +199,26 @@ function table(b) {
           [0.09, 0.77],
         ],
         wood,
+        low ? 12 : 32,
       )
-      for (const y of [-0.82, -0.75, -0.345, -0.29]) b.ring(x, y, z, 0.089, 0.006, brass)
+      if (!low) {
+        for (const y of [-0.82, -0.75, -0.345, -0.29]) b.ring(x, y, z, 0.089, 0.006, brass)
+      }
       b.box(x, -0.2, z, 0.2, 0.194, 0.23, wood)
     }
 }
 
-function sconce(b) {
+function sconce(b, low) {
   // Spun brass backplate and a curved arm under a pleated silk shade.
   const plate = [pi / 2, 0, 0]
   b.cyl(0, 0.334, -0.112, 0.089, 0.023, ebony, 0.089, plate)
   b.cyl(0, 0.334, -0.092, 0.075, 0.028, brass, 0.066, plate)
+  if (low) {
+    b.rod([0, 0.334, -0.08], [0, 0.28, 0.12], 0.012, brass)
+    b.cyl(0, 0.35, 0.12, 0.023, 0.164, brass)
+    b.cyl(0, 0.526, 0.12, 0.145, 0.226, lamp, 0.087)
+    return
+  }
   b.ring(0, 0.334, -0.076, 0.054, 0.005, brass, [0, 0, 0])
   for (const s of [-1, 1]) b.oval(s * 0.046, 0.334, -0.074, 0.005, 0.005, 0.004, ebony)
   b.tube(
@@ -263,7 +273,7 @@ function sconce(b) {
   b.oval(0, 0.452, 0.12, 0.047, 0.061, 0.047, lamp)
 }
 
-function banquette(b) {
+function banquette(b, low) {
   const piping = [0.164, 0.03, 0.018, 17]
   b.round(0, -0.584, 0, 1.42, 0.293, 0.695, 0.057, leather)
   b.round(0, -0.203, -0.322, 1.44, 0.74, 0.15, 0.074, leather)
@@ -272,16 +282,16 @@ function banquette(b) {
   for (const s of [-1, 1]) {
     b.round(0.648 * s, -0.376, 0, 0.173, 0.522, 0.718, 0.084, leather)
     b.rod([0.646 * s, -0.139, -0.308], [0.646 * s, -0.139, 0.34], 0.113, leather, 0.104, 32)
-    b.ring(0.646 * s, -0.139, 0.346, 0.099, 0.0035, piping, [0, 0, 0])
+    if (!low) b.ring(0.646 * s, -0.139, 0.346, 0.099, 0.0035, piping, [0, 0, 0])
     b.oval(0.646 * s, -0.139, 0.341, 0.099, 0.099, 0.03, leather)
     b.cyl(0.55 * s, -0.78, 0.245, 0.046, 0.14, wood)
-    b.ring(0.55 * s, -0.792, 0.245, 0.048, 0.005, brass)
+    if (!low) b.ring(0.55 * s, -0.792, 0.245, 0.048, 0.005, brass)
   }
   b.detail(() => {
     // Two crossing seams pull the hide inward at each button.
     b.patch(
-      144,
-      56,
+      low ? 36 : 144,
+      low ? 12 : 56,
       (u, v) => {
         const x = u * 1.19 - 0.595,
           y = v * 0.416 - 0.299
@@ -294,6 +304,10 @@ function banquette(b) {
       },
       leather,
     )
+    if (low) {
+      b.round(0, 0.132, -0.197, 1.38, 0.132, 0.178, 0.065, leather)
+      return
+    }
     for (let i = 1; i < 4; i++)
       for (let j = 1; j < 18; j++)
         if ((j + i) % 2 === 0) {
@@ -319,7 +333,7 @@ function banquette(b) {
   })
 }
 
-function room(b) {
+function room(b, low) {
   b.box(0, -0.89, 0, 7, 0.08, 9, [0.16, 0.038, 0.03, 10], 14)
   b.box(0, 2.46, 0, 6.4, 0.12, 7.8, [0.09, 0.076, 0.058, 20], 6)
   // Include the diffusers in the reflection probe without blocking the overhead camera.
@@ -350,8 +364,8 @@ function room(b) {
       }
       for (const s of [-1, 1]) {
         const x = s * (side ? 1.98 : 1.55)
-        b.group(x, 0, -depth + 0.18, 0, () => b.detail(() => sconce(b)))
-        b.group(s * (side ? 1.65 : 2.08), 0, -depth + 0.48, 0, () => banquette(b))
+        b.group(x, 0, -depth + 0.18, 0, () => b.detail(() => sconce(b, low)))
+        b.group(s * (side ? 1.65 : 2.08), 0, -depth + 0.48, 0, () => banquette(b, low))
       }
       if (!side) {
         b.group(0, 0, -depth + 0.21, 0, () => {
@@ -387,12 +401,18 @@ function room(b) {
     })
   }
 }
-export function buildModel(parts, cue) {
-  const b = createModelBuilder(atlasSize)
-  table(b)
-  room(b)
+export function buildModel(parts, cue, low = false) {
+  const builder = createModelBuilder(atlasSize)
+  // On Low keep the same silhouettes with fewer segments on small fittings.
+  const b = low ? {
+    ...builder,
+    round: (x, y, z, w, h, d, r, mat, rot) => builder.round(x, y, z, w, h, d, r, mat, rot, 1),
+    cyl: (x, y, z, r, h, mat, top, rot) => builder.cyl(x, y, z, r, h, mat, top, rot, r < 0.08 ? 8 : 20),
+  } : builder
+  table(b, low)
+  room(b, low)
   for (const part of parts)
-    b.movable(part, () => b.oval(0, 0, 0, R, R, R, [...colours[part.value], 9], null, 40))
+    b.movable(part, () => b.oval(0, 0, 0, R, R, R, [...colours[part.value], 9], null, low ? 24 : 40))
   b.movable(cue, () => {
     b.rod([0, 0, 0], [0, 0, 0.004], 0.0045, [0.09, 0.16, 0.28, 18])
     b.rod([0, 0, 0.004], [0, 0, 0.014], 0.0047, [0.81, 0.46, 0.14, 13])

@@ -95,7 +95,7 @@ function update() {
   } else $('choose').title = 'Choose a drill'
   $('percent').textContent = power.value + '%'
   power.style.setProperty('--progress', power.value + '%')
-  $('shoot').disabled = power.disabled = !canShoot()
+  $('shoot').disabled = power.disabled = $('tipZoom').disabled = !canShoot()
   const { x, y } = state.tip
   for (const id of ['tip', 'tipPad']) {
     const dot = $(id).firstElementChild
@@ -130,6 +130,11 @@ const picker = $('tipPicker')
 function showPicker(open) {
   picker.hidden = !open
   $('tip').setAttribute('aria-expanded', String(open))
+  $('tipZoom').setAttribute('aria-expanded', String(open))
+  $('tipZoom').title = open ? 'Close cue ball zoom' : 'Enlarge cue ball'
+}
+$('tipZoom').onclick = () => {
+  if (ready()) showPicker(picker.hidden)
 }
 function placeTip(e, pad) {
   if (!ready()) return

@@ -6,6 +6,23 @@ const tip = { x: 0, y: 0 }
 const pathLength = path => path.slice(1).reduce((sum, p, i) =>
   sum + Math.hypot(p.x - path[i].x, p.z - path[i].z), 0)
 
+test('a diagonal grazing cut keeps its first contact with side and draw', () => {
+  const angle = 0.71, dx = Math.sin(angle), dz = -Math.cos(angle)
+  const tip = { x: 0.22, y: -0.3 }
+  for (const sign of [-1, 1]) {
+    const offset = sign * (D - 0.00005)
+    const cue = ball(0, -dx, -dz)
+    const red = ball(1, dz * offset, -dx * offset)
+    const balls = [cue, ball(7, 0.7, 0.6), red]
+    const guide = preview({ balls, on: 1 }, angle, 3, tip, guideLengths.easy)
+    strike(cue, angle, 3, tip.x, tip.y)
+    const sim = new Simulation(balls)
+    sim.advance(0.5)
+    assert.equal(sim.first, red)
+    assert.equal(guide.hit, sim.first)
+  }
+})
+
 test('both outgoing guides shorten by level without disturbing the live shot', () => {
   const balls = [ball(0, 0, 0.4), ball(1, 0.032, 0)]
   const original = structuredClone(balls)
