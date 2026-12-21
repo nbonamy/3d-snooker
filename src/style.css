@@ -778,6 +778,14 @@ nav .mode {
 }
 #breaks b { display: block; font-size: 19px; margin: 4px 0; color: #fff7e6 }
 #breaks i { margin-left: auto; font-size: 24px; font-style: normal }
+@media (min-width: 860px) {
+  #replays:has(#historyPanel[hidden]) { width: min(990px, 94vw) }
+  #breaks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 20px }
+  #breaks button { margin: 0; gap: 14px; padding: 16px }
+  #breaks svg { flex: 0 0 28% }
+  #breaks small { letter-spacing: .9px }
+  #breaks b { font-size: 17px }
+}
 #breaks i, #replays a, #footage, #allBreaks, #retryShot { color: var(--gold) }
 #footage { pointer-events: auto; margin-left: 4px; text-decoration: none }
 #session #nextShot, #session #prevShot {

@@ -31,6 +31,7 @@ The layouts adapt [Cuestars potting and clearance challenges](https://www.cuesta
 
 Choose **Replay** or press **B**. Pick a break and start on any shot.
 
+- [**Alex Higgins’s 69**](https://www.youtube.com/watch?v=4Xi7HZIPTLs&t=448s) against Jimmy White in the 1982 World Championship semi-final. Try the blue into the green pocket and bring the white back off two cushions for a long red.
 - [**John Higgins’s 64 clearance**](https://www.youtube.com/watch?v=qbMDVPexQvc) against Ronnie O’Sullivan in the 2006 Masters decider. Start 60 points behind or jump to the last red and double it across the table into the middle.
 - [**O’Sullivan’s fastest 147**](https://www.youtube.com/watch?v=EPPxPukvP74) against Mick Price at the 1997 World Championship. Try the opening long red, split the pack on shot 14 or clear the colours to finish the maximum.
 - [**O’Sullivan’s 1,000th century**](https://www.youtube.com/watch?v=TzASERHqG4Y) against Neil Robertson in the 2019 Players Championship final. Take on the left-handed red for 100 and recreate the final in-off that ended the break at 134.

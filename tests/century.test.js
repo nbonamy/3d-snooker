@@ -3,6 +3,7 @@ import test from 'node:test'
 import { Replay, breaks } from '../src/replay.js'
 import { century, shots } from '../src/century.js'
 import { masters } from '../src/masters.js'
+import { hurricane } from '../src/hurricane.js'
 import { cases } from './replay-cases.js'
 import { D, strike, Simulation, preview, launchSpeed } from '../src/physics.js'
 
@@ -56,16 +57,23 @@ for (const [replay, controls] of cases) {
       const guide = preview(game, angle, v, tip)
       assert.equal(guide.hit, game.target, 'guide on shot ' + (i+1))
       strike(white, angle, v, tip.x, tip.y)
-      const cushions = []
+      const cushions = [], whiteRails = []
       const sim = new Simulation(game.balls, (kind, v, b, pocket) => {
         if (kind === 'pot') b.pocket = pocket
         if (kind === 'rail' && b === game.target) cushions.push(b.x)
+        if (kind === 'rail' && b === white) whiteRails.push(b.x)
       })
       for (let j = 0; j < 20 && !sim.done; j++) sim.advance(1)
       assert.ok(sim.done)
       if (replay === masters && i === 10) {
         assert.equal(cushions.length, 1)
         assert.ok(cushions[0] < -0.85, 'last red doubles off the right cushion')
+      }
+      if (replay === hurricane && i === 5) {
+        assert.equal(game.shot.score, 18)
+        assert.equal(whiteRails.length, 2)
+        assert.ok(whiteRails[0] > 0.85 && whiteRails[1] < -0.85)
+        assert.ok(Math.hypot(white.x - game.zone.x, white.z - game.zone.z) < 0.03)
       }
       const result = game.finish(sim)
       assert.ok(game.matched, 'shot ' + (i+1) + ' ' + result)

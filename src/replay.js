@@ -2,9 +2,10 @@ import { Frame, names } from './frame.js'
 import { century } from './century.js'
 import { masters } from './masters.js'
 import { maximum } from './maximum.js'
+import { hurricane } from './hurricane.js'
 import { ballColours, diagram } from './tablePreview.js'
 
-export const breaks = [masters, maximum, century]
+export const breaks = [hurricane, masters, maximum, century]
 const $ = id => document.getElementById(id)
 
 export class Replay extends Frame {
@@ -112,7 +113,7 @@ export function showReplays(frame, active, start, selected) {
     if (!replay) return
 
     $('match').textContent = replay.match + ' · ' + replay.event
-    $('broadcast').href = replay.video
+    $('broadcast').href = replay.video + '&t=' + Math.max(0, replay.shots[0].time - 4) + 's'
     $('mastered').textContent = progress(replay)
     $('milestones').replaceChildren(...replay.milestones.map(([index, label]) => {
       const button = document.createElement('button')

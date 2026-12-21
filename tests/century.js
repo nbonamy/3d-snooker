@@ -89,7 +89,7 @@ try {
     await click('allBreaks')
     await page.getByText(replay.title, { exact: true }).click({ force: true })
     assert.equal(await text('mastered'), '0 of ' + count + ' matched')
-    assert.equal(await page.getAttribute('#broadcast', 'href'), replay.video)
+    assert.equal(await page.getAttribute('#broadcast', 'href'), replay.video + '&t=' + Math.max(0, replay.shots[0].time - 4) + 's')
     assert.equal(await page.locator('#timeline button').count(), count)
     await capture(id + '-picker')
     await click('milestones [data-shot="0"]')
