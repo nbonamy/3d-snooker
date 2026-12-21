@@ -15,7 +15,8 @@ const rules = $('rules').textContent
 let saved
 let frame = new Frame()
 const view = await makeView(canvas, frame.balls)
-const state = { angle: -0.0492, zoom: 1, yaw: 0, pitch: 0, tip: { x: 0, y: 0 }, mode: 0 }
+const home = { zoom: 1, yaw: 0, pitch: 0, panX: 0, panY: 0 }
+const state = { ...home, angle: -0.0492, tip: { x: 0, y: 0 }, mode: 0 }
 let sim,
   stroke,
   drag,
@@ -182,8 +183,8 @@ function release() {
     if (v > 0.08 || kind === 'pot') sounds(kind, v, b)
   })
   previousMode = state.mode
+  if (state.mode !== 0) state.zoom = 1
   if (state.mode === 1) state.mode = 0
-  state.zoom = 1
   update()
 }
 function finish() {
@@ -248,8 +249,7 @@ $('shoot').onclick = shoot
 $('camera').onclick = () => {
   if (sim || stroke) return
   state.mode = (state.mode + 1) % 3
-  state.zoom = 1
-  state.yaw = state.pitch = 0
+  Object.assign(state, home)
   toast(['Table view', 'Cue view · Drag to aim', 'Overhead view'][state.mode], 1200)
   dirty = true
 }
@@ -263,11 +263,9 @@ $('sound').onclick = () => {
 function openShot(index, retry = false, replay = frame.replay) {
   if (sim || stroke || !replay.shots[index]) return
   $('replays').close()
-  const keepCamera = !!frame.shot
   if (!saved) saved = { frame, state: { ...state }, power: power.value }
   frame = new Replay(replay, index)
   drag = null
-  if (!keepCamera) Object.assign(state, { mode: 2, zoom: 1, yaw: 0, pitch: 0 })
   if (!retry) {
     const [white] = frame.balls
     aim(Math.atan2(frame.target.x - white.x, white.z - frame.target.z))
@@ -296,7 +294,7 @@ function startDrill(game) {
   if (!saved) saved = { frame, state: { ...state }, power: power.value }
   frame = game
   stroke = sim = drag = null
-  Object.assign(state, { mode: 2, zoom: 1, yaw: 0, pitch: 0 })
+  Object.assign(state, home, { mode: 2 })
   power.value = 42
   centre()
   drillAim()
@@ -347,7 +345,7 @@ $('restart').onclick = () => {
   if (saved) return resume()
   frame = new Frame()
   stroke = sim = drag = null
-  Object.assign(state, { angle: -0.0492, yaw: 0, pitch: 0, zoom: 1, mode: 0 })
+  Object.assign(state, home, { angle: -0.0492, mode: 0 })
   power.value = 60
   centre()
   dialog.querySelector('section').hidden = false
@@ -355,27 +353,35 @@ $('restart').onclick = () => {
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
-  if (!ready()) return
+  const camera = state.mode === 0 && (e.button === 2 || e.metaKey)
+  if (!camera && !ready()) return
   canvas.setPointerCapture(e.pointerId)
   const { clientX: x, clientY: y } = e
+  if (camera) {
+    e.preventDefault()
+    drag = { x, y, camera: e.shiftKey ? 'pan' : 'orbit' }
+    canvas.style.cursor = 'grabbing'
+    return
+  }
   const p = view.ground(x, y),
     cue = frame.balls[0]
-  const orbit = e.button === 2 && state.mode === 0
-  const place =
-    !orbit && state.mode !== 1 && frame.inHand && p && Math.hypot(p.x - cue.x, p.z - cue.z) < R * 1.6
-  drag = { x, y, orbit, place }
-  if (p && !orbit && !place && !e.shiftKey && state.mode !== 1) aim(Math.atan2(p.x - cue.x, cue.z - p.z))
+  const place = state.mode !== 1 && frame.inHand && p && Math.hypot(p.x - cue.x, p.z - cue.z) < R * 1.6
+  drag = { x, y, place }
+  if (p && !place && !e.shiftKey && state.mode !== 1) aim(Math.atan2(p.x - cue.x, cue.z - p.z))
 }
 canvas.onpointermove = (e) => {
-  if (!drag || !ready()) return
+  if (!drag || (drag.camera ? state.mode !== 0 : !ready())) return
   const { clientX: x, clientY: y } = e
   const dx = x - drag.x,
     dy = y - drag.y
   drag.x = x
   drag.y = y
-  if (drag.orbit) {
+  if (drag.camera === 'pan') {
+    state.panX = clamp(state.panX - dx / (innerWidth * state.zoom), -0.48, 0.48)
+    state.panY = clamp(state.panY - dy / (innerHeight * state.zoom), -0.48, 0.48)
+  } else if (drag.camera === 'orbit') {
     state.yaw -= dx * 0.005
-    state.pitch = clamp(state.pitch + dy * 0.008, -0.81, 2.4)
+    state.pitch = clamp(state.pitch + dy * 0.003, -1, 1)
   } else if (drag.place) {
     const p = view.ground(x, y)
     if (p) frame.place(p.x, p.z)
@@ -387,10 +393,13 @@ canvas.onpointermove = (e) => {
   }
   dirty = true
 }
-canvas.onlostpointercapture = () => (drag = null)
+canvas.onlostpointercapture = () => {
+  drag = null
+  canvas.style.cursor = ''
+}
 canvas.onwheel = (e) => {
   e.preventDefault()
-  state.zoom = clamp(state.zoom * Math.exp(-e.deltaY * 0.001), 0.82, 2.2)
+  state.zoom = clamp(state.zoom * Math.exp(-e.deltaY * 0.001), 0.82, state.mode === 0 ? 4 : 2.2)
   dirty = true
 }
 window.onkeydown = (e) => {
@@ -400,6 +409,11 @@ window.onkeydown = (e) => {
   if ([' ', 'b', 'd'].includes(key)) showPicker(false)
   if (key === 'escape') return $('menu').click()
   if (key === 'm' && !e.repeat) return $('sound').click()
+  if (key === '0' && state.mode === 0 && !e.metaKey && !e.ctrlKey) {
+    Object.assign(state, home)
+    dirty = true
+    return
+  }
   if (frame.shot && !sim && !stroke) {
     if (key === '[') return openShot(frame.index - 1)
     if (key === ']') return openShot(frame.index + 1)

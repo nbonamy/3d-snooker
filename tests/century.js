@@ -75,6 +75,19 @@ try {
   await capture('complete')
   await click('exitReplay')
   assert.ok(await page.isVisible('#score'))
+  // Cycling once reveals which view was active when the replay opened.
+  for (const next of ['Cue view', 'Overhead view', 'Table view']) {
+    await click('replay')
+    await click('breaks button')
+    await click('timeline [data-shot="26"]')
+    await click('nextShot')
+    await render()
+    await click('camera')
+    assert.ok((await text('toast')).startsWith(next), 'Expected next camera to be ' + next)
+    await click('choose')
+    await click('exitReplay')
+    await click('camera')
+  }
   await page.reload()
   await page.waitForSelector('#shoot:enabled')
   // Both mode buttons must clear the scoreboard even with three-digit scores.

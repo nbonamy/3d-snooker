@@ -134,8 +134,15 @@ export async function makeView(canvas, balls) {
         Math.PI
     } else {
       const narrow = Math.max(0, Math.min(1, (1.42 - aspect) * 1.3))
-      camera.position.set(Math.sin(yaw) * 3.63, 1.44 + pitch + 2.7 * narrow, Math.cos(yaw) * 3.63)
       const offset = (0.49 - 0.25 * narrow) * Math.abs(Math.cos(yaw))
+      // Orbit from just above the cushions to nearly vertical, keeping the
+      // original framing at neutral pitch on both narrow and wide screens.
+      const height = 1.44 + 2.7 * narrow
+      const distance = Math.hypot(3.63 - offset, height)
+      const base = Math.atan2(height, 3.63 - offset)
+      const elevation = base + pitch * (pitch < 0 ? base - 0.1 : 1.51 - base)
+      const radius = offset + distance * Math.cos(elevation)
+      camera.position.set(Math.sin(yaw) * radius, distance * Math.sin(elevation), Math.cos(yaw) * radius)
       target.set(Math.sin(yaw) * offset, 0, Math.cos(yaw) * offset)
       camera.fov = Math.max(38 + 11 * narrow, (2 * Math.atan(0.263 / aspect) * 180) / Math.PI)
     }
@@ -157,7 +164,11 @@ export async function makeView(canvas, balls) {
       camera.fov = (360 * Math.atan(slope)) / Math.PI
     }
     camera.zoom = zoom
-    camera.updateProjectionMatrix()
+    // Pan the projection after fitting so automatic framing won't undo a drag.
+    if (mode === 0 && (state.panX || state.panY)) {
+      camera.setViewOffset(aspect, 1, state.panX * aspect * zoom, state.panY * zoom, aspect, 1)
+    } else if (camera.view?.enabled) camera.clearViewOffset()
+    else camera.updateProjectionMatrix()
     for (let i = 0; i < balls.length; i++) {
       const o = balls[i],
         pos = uniforms.uBalls.value[i]
