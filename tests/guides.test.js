@@ -41,6 +41,8 @@ test('Easy follows a cut with side and draw to the pocket and the white’s rest
   const balls = [ball(0, 0, 0.42), ball(1, 0.025, 0)]
   const spin = { x: 0.18, y: -0.38 }
   const guide = preview({ balls, on: 1 }, 0, 2, spin, guideLengths.easy)
+  assert.ok(guide.white.at(-1).stopped)
+  assert.ok(!guide.target.at(-1).stopped)
   strike(balls[0], 0, 2, spin.x, spin.y)
   const sim = new Simulation(balls)
   sim.advance(20)
@@ -48,5 +50,37 @@ test('Easy follows a cut with side and draw to the pocket and the white’s rest
   for (const [i, path] of [guide.white, guide.target].entries()) {
     const end = path.at(-1)
     assert.ok(Math.hypot(end.x - balls[i].x, end.z - balls[i].z) < 0.002)
+  }
+})
+
+test('Easy follows the selected power and only marks actual stops', () => {
+  const balls = [ball(0, 0, 1.6), ball(1, 0, 1.2)]
+  const shot = speed => preview({ balls, on: 1 }, 0, speed, tip, guideLengths.easy)
+  const short = shot(0.15)
+  assert.ok(short.stopped && !short.hit && short.z > 1.5)
+  const soft = shot(0.68)
+  assert.ok(soft.target.at(-1).stopped && soft.white.at(-1).stopped)
+  const hard = shot(4)
+  assert.ok(!hard.target.at(-1).stopped)
+  assert.ok(Math.abs(hard.target.at(-1).z + L - R) < 0.002)
+  assert.ok(pathLength(hard.target) > 2.4)
+  balls.push(ball(1, 0, 0.95))
+  assert.ok(!shot(4).target.at(-1).stopped)
+  for (const level of [guideLengths.hard, guideLengths.club])
+    assert.ok(!preview({ balls: balls.slice(0, 2), on: 1 }, 0, 4, tip, level).target.at(-1).stopped)
+})
+
+test('both stop markers match a soft cut played at 30, 60 and 144 Hz', () => {
+  for (const hz of [30, 60, 144]) {
+    const balls = [ball(0, 0, 0.4), ball(1, 0.032, 0)]
+    const guide = preview({ balls, on: 1 }, 0, 0.85, tip, guideLengths.easy)
+    strike(balls[0], 0, 0.85)
+    const sim = new Simulation(balls)
+    while (!sim.done) sim.advance(1 / hz)
+    for (const [i, path] of [guide.white, guide.target].entries()) {
+      const end = path.at(-1)
+      assert.ok(end.stopped)
+      assert.ok(Math.hypot(end.x - balls[i].x, end.z - balls[i].z) < 0.002)
+    }
   }
 })

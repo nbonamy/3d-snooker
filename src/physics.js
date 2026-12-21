@@ -291,7 +291,7 @@ export class Simulation {
 
 // Guide limits in metres, independent of shot speed and scoring.
 export const guideLengths = {
-  easy: { incoming: Infinity, outgoing: 2.4 },
+  easy: { incoming: Infinity, outgoing: Infinity },
   club: { incoming: Infinity, outgoing: 0.4 },
   hard: { incoming: 0.5, outgoing: 0.14 },
   pro: null,
@@ -301,27 +301,30 @@ export const guideLengths = {
 // then a straight roll. End each prediction at its next contact or rest.
 function outgoing(o, start, blockers, limit) {
   const path = [{ x: start.x, z: start.z }]
+  function end(stopped = false) {
+    path.push({ x: o.x, z: o.z, stopped })
+    return path
+  }
   const sliding = Math.hypot(o.vx - o.a, o.vz - o.b) / (3.5 * slideFriction)
   let time = 0
   limit -= Math.hypot(o.x - start.x, o.z - start.z)
   while (o.vx || o.vz || o.a || o.b) {
     const dt = step / substeps(Math.hypot(o.vx, o.vz))
     const { x, z } = o
-    if (travel(o, dt)) break
+    if (travel(o, dt)) return end()
     const distance = Math.hypot(o.x - x, o.z - z)
     if (distance >= limit) {
       o.x = x + (o.x - x) * limit / distance
       o.z = z + (o.z - z) * limit / distance
-      break
+      return end()
     }
     limit -= distance
-    if (blockers.some(b => (b.x - o.x) ** 2 + (b.z - o.z) ** 2 < D * D)) break
+    if (blockers.some(b => (b.x - o.x) ** 2 + (b.z - o.z) ** 2 < D * D)) return end()
     time += dt
     if (sliding && path.length <= 4 && time >= sliding * path.length / 4)
       path.push({ x: o.x, z: o.z })
   }
-  path.push({ x: o.x, z: o.z })
-  return path
+  return end(true)
 }
 
 // Stationary object balls need no integration. Only copy a ball when the

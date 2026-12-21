@@ -3,6 +3,7 @@ uniform vec4 uStick,uMark;
 uniform vec3 uZone,uLine,uCloth;
 uniform vec4 uPaths[6]; // white xy, object ball zw
 uniform float uGuide;
+uniform vec2 uStops;
 float grain(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.103,.0973));
   v+=dot(v,v.yzx+33.33);
@@ -19,6 +20,11 @@ float lineTo(vec2 a,vec2 b,vec2 p,float w,float aa){
   float t=clamp(dot(p-a,v)/max(dot(v,v),.0000001),0.,1.);
   return stroke(length(p-a-t*v),w,aa);
 }
+vec3 stopMarker(vec3 col,float d,float aa){
+  float radius=max(.009,1.9*aa);
+  col=mix(col,vec3(.07,.025,.005),stroke(d,radius+max(.002,aa),aa));
+  return mix(col,vec3(1.7,.76,.10),stroke(d,radius,aa));
+}
 vec3 guide(vec2 p,vec3 col,float aa){
   vec2 origin=uBalls[0].xz;
   float dist=length(p-origin);
@@ -26,18 +32,22 @@ vec3 guide(vec2 p,vec3 col,float aa){
   mask*=smoothstep(.032,.054,dist)*(.27+.6*stroke(fract(dist*20.)-.5,.29,aa*12.));
   if(uGuide==1.)return mix(col,vec3(1.,.97,.78),mask);
   if(uLine.y==0.){
-    float stop=stroke(length(p-uLine.xz),.007,aa);
-    return mix(col,vec3(1.,.62,.16),max(mask,stop));
+    return stopMarker(mix(col,vec3(1.,.62,.16),mask),length(p-uLine.xz),aa);
   }
   mask=max(mask,.77*stroke(length(p-uLine.xz)-.02625,.0013+.38*aa,aa));
+  float stopDist=10.;
   if(uGuide==3.){
     for(int i=1;i<6;i++){
       vec4 a=uPaths[i-1],b=uPaths[i];
       mask=max(mask,.48*lineTo(a.xy,b.xy,p,.0014+aa*.33,aa));
       mask=max(mask,.72*lineTo(a.zw,b.zw,p,.0016+aa*.33,aa));
     }
+    // Shorter paths repeat their endpoint in the remaining slots.
+    if(uStops.x>0.)stopDist=distance(p,uPaths[5].xy);
+    if(uStops.y>0.)stopDist=min(stopDist,distance(p,uPaths[5].zw));
   }
-  return mix(col,uLine.y<0.?vec3(1.,.34,.15):vec3(1.,.97,.78),mask);
+  col=mix(col,uLine.y<0.?vec3(1.,.34,.15):vec3(1.,.97,.78),mask);
+  return stopMarker(col,stopDist,aa);
 }
 float occlusion(vec2 p){
   float shade=1.;

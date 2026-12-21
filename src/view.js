@@ -50,6 +50,7 @@ export async function makeView(canvas, balls) {
     uZone: { value: new T.Vector3() },
     uGuide: { value: 1 },
     uLine: { value: new T.Vector3() },
+    uStops: { value: new T.Vector2() },
     uPaths: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
     uCloth: { value: new T.Vector3(0.008, 0.313, 0.105) },
   }
@@ -204,6 +205,7 @@ export async function makeView(canvas, balls) {
     if (guide) {
       uniforms.uLine.value.set(guide.x, guide.stopped ? 0 : guide.legal ? 1 : -1, guide.z)
       if (guide.hit) {
+        uniforms.uStops.value.set(guide.white.at(-1).stopped ? 1 : 0, guide.target.at(-1).stopped ? 1 : 0)
         uniforms.uPaths.value.forEach((v, i) => {
           const white = guide.white[i] ?? guide.white.at(-1)
           const target = guide.target[i] ?? guide.target.at(-1)

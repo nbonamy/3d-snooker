@@ -45,23 +45,42 @@ try {
   await page.evaluate(() => {
     for (let i = 0; i < 45; i++) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
   })
+  const guidePixels = () => page.evaluate(() => {
+    window.tick(performance.now())
+    const canvas = document.querySelector('canvas')
+    const gl = canvas.getContext('webgl2')
+    // Exclude the cue above the white, which pulls back with power.
+    const w = Math.round(canvas.width * 0.72), h = Math.round(canvas.height * 0.4)
+    const pixels = new Uint8Array(w * h * 4)
+    gl.readPixels(Math.round((canvas.width-w)/2), Math.round((canvas.height-h)/2), w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+    let count = 0, left = 0, right = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 115) count++
+      if (pixels[i] > 170 && pixels[i] - pixels[i + 2] > 65) {
+        if ((i / 4) % w < w / 2) left++
+        else right++
+      }
+    }
+    return { count, left, right }
+  })
   const brightness = {}
   for (const level of ['easy', 'club', 'hard', 'pro']) {
     await click('menu')
     await click('menuOptions')
     await tap('[value=' + level + ']')
     await click('doneOptions')
-    brightness[level] = await page.evaluate(() => {
-      window.tick(performance.now())
-      const canvas = document.querySelector('canvas')
-      const gl = canvas.getContext('webgl2')
-      const w = Math.round(canvas.width * 0.72), h = Math.round(canvas.height * 0.55)
-      const pixels = new Uint8Array(w * h * 4)
-      gl.readPixels(Math.round((canvas.width-w)/2), Math.round((canvas.height-h)/2), w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
-      let count = 0
-      for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 115) count++
-      return count
-    })
+    if (level === 'easy') {
+      // The soft cut stops both balls on opposite sides of the centre spot.
+      await page.locator('#power').fill('22')
+      const soft = await guidePixels()
+      await capture('easy-stops')
+      assert.ok(soft.left > 5 && soft.right > 5, 'Missing amber stop markers')
+      await page.locator('#power').fill('42')
+      const firm = await guidePixels()
+      assert.equal(firm.left + firm.right, 0, 'False stop marker on a cushion shot')
+      assert.ok(soft.count < firm.count, 'Lines extend beyond the stopping points')
+    }
+    brightness[level] = (await guidePixels()).count
     await capture(level)
   }
   console.log('Overhead bright pixels', brightness)

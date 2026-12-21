@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id)
 const levels = {
-  easy: 'Long guides for both balls.',
+  easy: 'Full paths. Amber dots mark where balls stop.',
   club: 'Full aim line and shorter paths after contact.',
   hard: 'Short guides for close shots only.',
   pro: 'No guides or automatic aim.',
