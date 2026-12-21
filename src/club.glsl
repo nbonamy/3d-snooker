@@ -4,6 +4,7 @@ uniform vec3 uZone,uLine,uCloth;
 uniform sampler2D uBaize;
 uniform vec4 uPaths[6]; // white xy, object ball zw
 uniform float uGuide;
+uniform bool uBackdrop;
 uniform vec2 uStops;
 float grain(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -76,7 +77,7 @@ float occlusion(vec2 p){
       shade*=max(.05,(1.-.255*lobes)*(1.-.98*exp(-dd*3250.))*(1.-.23*exp(-dd*480.)));
     }
   }
-  if(dot(uStick.zw,uStick.zw)>.5){
+  if(!uBackdrop && dot(uStick.zw,uStick.zw)>.5){
     // The light spreads along the cue as well as across it. Centre each
     // penumbra on the projected end of the tilted shaft.
     const float shaft=1.45*cos(.085);
@@ -267,7 +268,7 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
       vec3 tintZone=marked?mint:vec3(1.,.61,.12);
       rgb=mix(rgb,tintZone,.86*rim+.09*(1.-smoothstep(uZone.z-aa,uZone.z+aa,d)));
     }
-    if(bed&&uGuide>0.)rgb=guide(p.xz,rgb,aa);
+    if(bed&&!uBackdrop&&uGuide>0.)rgb=guide(p.xz,rgb,aa);
     if(bed&&marked){
       float ring=aiming?stroke(distance(p.xz,uMark.xy)-.036,.003,aa):0.;
       float pocket=stroke(distance(p.xz,uMark.zw)-.092,.004,aa);

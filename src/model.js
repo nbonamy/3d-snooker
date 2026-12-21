@@ -3,6 +3,7 @@ import { atlasSize } from './lighting.js'
 import { L, W, R, rails, pockets } from './physics.js'
 
 const pi = Math.PI
+export const slate = { halfWidth: W + 0.085, halfLength: L + 0.085 }
 const wood = [0.24, 0.058, 0.021, 7],
   ebony = [0.036, 0.013, 0.008, 7],
   brass = [0.81, 0.475, 0.174, 3],
@@ -72,7 +73,7 @@ function pocketIron(b, side, r, low) {
 }
 
 function table(b, low) {
-  b.box(0, -0.021, 0, 2 * W + 0.17, 0.042, 2 * L + 0.17, [0.008, 0.313, 0.105, 2], 14)
+  b.box(0, -0.021, 0, 2 * slate.halfWidth, 0.042, 2 * slate.halfLength, [0.008, 0.313, 0.105, 2], 14)
   // Sweep a rounded cushion section along the same noses as the solver.
   for (const path of rails) {
     const long = path[0][0] * path.at(-1)[0] > 0
@@ -413,13 +414,15 @@ export function buildModel(parts, cue, low = false) {
   room(b, low)
   for (const part of parts)
     b.movable(part, () => b.oval(0, 0, 0, R, R, R, [...colours[part.value], 9], null, low ? 24 : 40))
-  b.movable(cue, () => {
-    b.rod([0, 0, 0], [0, 0, 0.004], 0.0045, [0.09, 0.16, 0.28, 18])
-    b.rod([0, 0, 0.004], [0, 0, 0.014], 0.0047, [0.81, 0.46, 0.14, 13])
-    b.rod([0, 0, 0.014], [0, 0, 1.02], 0.0047, [...maple.slice(0, 3), 13], 0.011, 24)
-    b.rod([0, 0, 1.02], [0, 0, 1.45], 0.011, [0.036, 0.013, 0.008, 13], 0.015, 24)
-    for (const z of [1.029, 1.052, 1.391])
-      b.rod([0, 0, z], [0, 0, z + 0.006], 0.014, [0.81, 0.46, 0.14, 13])
-  })
+  b.movable(cue, () => addCue(b))
   return b.finish()
+}
+
+export function addCue(b) {
+  b.rod([0, 0, 0], [0, 0, 0.004], 0.0045, [0.09, 0.16, 0.28, 18])
+  b.rod([0, 0, 0.004], [0, 0, 0.014], 0.0047, [0.81, 0.46, 0.14, 13])
+  b.rod([0, 0, 0.014], [0, 0, 1.02], 0.0047, [...maple.slice(0, 3), 13], 0.011, 24)
+  b.rod([0, 0, 1.02], [0, 0, 1.45], 0.011, [0.036, 0.013, 0.008, 13], 0.015, 24)
+  for (const z of [1.029, 1.052, 1.391])
+    b.rod([0, 0, z], [0, 0, z + 0.006], 0.014, [0.81, 0.46, 0.14, 13])
 }

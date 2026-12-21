@@ -527,6 +527,7 @@ dd {
 #assistance, #effects { font-size: 13px; margin: 8px 0 0 }
 @media (max-height: 780px) {
   #options fieldset { margin-top: 12px }
+  #options legend { margin-top: 0 }
   #options .gold { margin-top: 14px }
   #shotPreview { max-height: 90px }
 }

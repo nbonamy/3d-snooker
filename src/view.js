@@ -2,6 +2,7 @@ import { createEngine } from '@nbonamy/3d'
 import { surfacePlan } from '@nbonamy/3d/engine/render/mapped.js'
 import { assets, atlasSize, probes, lighting, rendering, hearthIndex } from './lighting.js'
 import * as T from 'three'
+import { makeAimLayer, clubMaterial } from './aim.js'
 import { makeFire } from './fire.js'
 import { baizeMap } from './baize.js'
 import { leatherMap } from './leather.js'
@@ -19,20 +20,7 @@ const profiles = {
 // surface lighting on its merged geometry when running without the link.
 function pinnedRenderer(scene, uniforms) {
   const world = new T.Scene()
-  const material = new T.ShaderMaterial({
-    glslVersion: T.GLSL3,
-    side: T.DoubleSide,
-    uniforms: { ...uniforms, time: scene.uniforms.time },
-    vertexShader: `in vec4 pigment; out vec4 paint;out vec3 p,n;out vec2 st;
-    void main(){p=position;n=normal;paint=pigment;st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `in vec4 paint;in vec3 p,n;in vec2 st;out vec4 color;uniform float time;
-    ${fragment}
-    void main(){
-      vec3 rgb;
-      shadeSurface(round(paint.w),p,normalize(n)*(gl_FrontFacing?1.:-1.),normalize(cameraPosition-p),paint.rgb,st,rgb);
-      color=linearToOutputTexel(vec4(rgb/(1.+.36*rgb),1.));
-    }`,
-  })
+  const material = clubMaterial(uniforms)
   world.add(new T.Mesh(scene.model.geometry, material))
   return (t) => {
     scene.uniforms.time.value = t
@@ -44,6 +32,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
   const cue = { x: 0, z: 0 },
     parts = balls.map((b) => ({ ...b }))
   const uniforms = {
+    uBackdrop: { value: false },
     uFire: { value: null },
     uFlames: { value: false },
     uFrames: { value: new T.Vector4() },
@@ -60,8 +49,8 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     uCloth: { value: new T.Vector3(0.008, 0.313, 0.105) },
     uBaize: { value: baizeMap() },
   }
-  let engine, scene, camera, model, drawScene, fire, quality, requested
-  let loading = false, lastMode, lastState, redraw, idleSamples, lastTime
+  let engine, scene, camera, model, drawScene, fire, quality, requested, aimLayer
+  let loading = false, lastMode, lastState, redraw, idleSamples, lastTime, lastShot, lastZone
 
   // Only Low changes the rendering pipeline. Keep the same canvas and the
   // game's live ball and camera state when replacing the engine instance.
@@ -94,6 +83,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       return
     }
     if (engine) {
+      aimLayer?.dispose()
       uniforms.uBaize.value.dispose()
       engine.dispose()
       nextScene.renderer.resetState()
@@ -103,6 +93,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     camera = scene.camera
     model = scene.model
     drawScene = scene.uniforms.uBalls ? scene.render : pinnedRenderer(scene, uniforms)
+    aimLayer = basic && scene.uniforms.uBalls ? makeAimLayer(scene, uniforms, cue) : null
     lastMode = undefined
     for (const pos of uniforms.uBalls.value) pos.setScalar(NaN)
   }
@@ -136,7 +127,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       loading = false
     }
   }
-  function render(t) {
+  function render(t, layer) {
     const flicker = fire ? fire.update(uniforms.uFrames.value, t) : 0.3
     uniforms.uFireLight.value = flicker
     if (scene.mode === 'hdr') {
@@ -150,17 +141,23 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
         )
       }
     }
-    drawScene(t)
+    if (layer) layer.draw(lastState, matrix, t)
+    else drawScene(t)
     camera.updateProjectionMatrix()
     if (canvas.dataset.renderer !== scene.mode) canvas.dataset.renderer = scene.mode
     if (canvas.dataset.quality !== quality) canvas.dataset.quality = quality
   }
   function resize() {
+    aimLayer?.invalidate()
     const { density: limit, pixels } = profiles[quality]
     const density = Math.max(devicePixelRatio, scene.mode === 'hdr' ? 1.5 : 1)
     scene.resize(innerWidth, innerHeight, Math.min(density, limit, Math.sqrt(pixels / (innerWidth * innerHeight))))
     redraw = true
   }
+  canvas.addEventListener('webglcontextrestored', () => {
+    aimLayer?.invalidate()
+    redraw = true
+  })
   await setQuality(initialQuality)
   const rotation = new T.Quaternion(),
     matrix = new T.Matrix4(),
@@ -241,6 +238,8 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       camera.setViewOffset(aspect, 1, state.panX * aspect * zoom, state.panY * zoom, aspect, 1)
     } else if (camera.view?.enabled) camera.clearViewOffset()
     else camera.updateProjectionMatrix()
+    const layer = mode !== 1 && state.showCue ? aimLayer : null
+    if (!layer) aimLayer?.invalidate()
     for (let i = 0; i < balls.length; i++) {
       const o = balls[i],
         pos = uniforms.uBalls.value[i]
@@ -248,7 +247,10 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       const x = o.x + (o.pocket ? o.pocket.x - o.x : 0) * f,
         z = o.z + (o.pocket ? o.pocket.z - o.z : 0) * f
       const y = f === 1 ? -3 : R - 0.17 * f * f
-      if (pos.x !== x || pos.z !== z || pos.y !== y || o.s) {
+      // Potted balls can retain spin in the simulation. Once hidden, they
+      // no longer rotate or cast a shadow on the table.
+      if (pos.x !== x || pos.z !== z || pos.y !== y || (!o.down && o.s)) {
+        layer?.invalidate()
         pos.set(x, y, z)
         model.updateTransform(
           parts[i],
@@ -261,9 +263,12 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       z = a.z - dz * back + dx * tip.x * R
     const y = state.showCue ? R * (1 + tip.y) : -4
     matrix.makeRotationFromEuler(new T.Euler(-0.085, -angle, 0, 'YXZ')).setPosition(x, y, z)
-    model.updateTransform(cue, matrix)
+    if (!layer) model.updateTransform(cue, matrix)
     uniforms.uStick.value.set(x, z, state.showCue ? -dx : 0, state.showCue ? -dz : 0)
     const { zone, shot } = state
+    if (shot !== lastShot || zone !== lastZone) layer?.invalidate()
+    lastShot = shot
+    lastZone = zone
     if (shot) {
       const target = state.target
       uniforms.uMark.value.set(target.x, target.z, shot.pocket.x, shot.pocket.z)
@@ -281,7 +286,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
         })
       }
     }
-    render(t)
+    render(t, layer)
     idleSamples = scene.mode === 'hdr' && mode !== 2 ? 10 : 0
   }
   function idle(t) {
@@ -295,6 +300,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     }
   }
   function setCloth(rgb) {
+    aimLayer?.invalidate()
     uniforms.uCloth.value.fromArray(rgb)
     scene.reset()
     redraw = true
