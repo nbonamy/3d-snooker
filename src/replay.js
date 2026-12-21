@@ -3,9 +3,10 @@ import { century } from './century.js'
 import { masters } from './masters.js'
 import { maximum } from './maximum.js'
 import { hurricane } from './hurricane.js'
+import { hendry } from './hendry.js'
 import { ballColours, diagram } from './tablePreview.js'
 
-export const breaks = [hurricane, masters, maximum, century]
+export const breaks = [hendry, hurricane, masters, maximum, century]
 const $ = id => document.getElementById(id)
 
 export class Replay extends Frame {

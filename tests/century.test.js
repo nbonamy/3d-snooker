@@ -4,6 +4,7 @@ import { Replay, breaks } from '../src/replay.js'
 import { century, shots } from '../src/century.js'
 import { masters } from '../src/masters.js'
 import { hurricane } from '../src/hurricane.js'
+import { hendry } from '../src/hendry.js'
 import { cases } from './replay-cases.js'
 import { D, strike, Simulation, preview, launchSpeed } from '../src/physics.js'
 
@@ -77,6 +78,14 @@ for (const [replay, controls] of cases) {
       }
       const result = game.finish(sim)
       assert.ok(game.matched, 'shot ' + (i+1) + ' ' + result)
+      if (replay === hendry && i === 7) {
+        const next = game.continuePlay()
+        const lastRed = next.balls[shots[28].target]
+        const filmed = shots[28].balls[shots[28].target]
+        assert.ok(Math.hypot(lastRed.x - filmed.x, lastRed.z - filmed.z) < 0.03)
+        assert.equal(next.balls[0], white)
+        assert.ok(!next.target.down)
+      }
     }
   })
 }
