@@ -164,10 +164,13 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
 #endif
     discard;
   }
+  // Cut away a near wall only when the eye passes behind its furniture.
+  // A plane rotating with the camera slices through the hearth from above.
+  vec2 nearSide=min(abs(cameraPosition.xz),p.xz*sign(cameraPosition.xz));
 #ifdef SURFACE_HDR
   if(pass!=2)
 #endif
-  if(!table && p.y>-.84 && id!=13. && dot(p.xz,cameraPosition.xz)>2.05*length(cameraPosition.xz))discard;
+  if(!table && p.y>-.84 && id!=13. && any(greaterThan(nearSide,vec2(2.28,2.93))))discard;
   vec3 ray=reflect(-eye,n);
   float pool=max(.12,1.12-.54*pow(at.x/.95,2.)-.41*pow(at.y/1.82,4.));
   float aa=clamp(length(fwidth(p.xz))*.45,.00015,.018);

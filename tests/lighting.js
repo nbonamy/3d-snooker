@@ -29,10 +29,7 @@ try {
     const { scene } = view
     const { camera, uniforms: u } = scene
     if (scene.mode !== 'hdr') throw Error('HDR lighting tests need the local shader-capable engine')
-    view.draw({ balls, angle: 0.63, mode: 1, zoom: 1, tip: { x: 0, y: 0 }, pull: 0.06, showCue: true }, 0)
-    camera.position.set(-0.01820666, 0.28, 1.81141424)
-    camera.lookAt(0.7384, 0, 0.779)
-    camera.fov = 38
+    view.draw({ balls, angle: 0.63, mode: 1, cueHeight: 0.28, zoom: 1, tip: { x: 0, y: 0 }, pull: 0.06, showCue: true }, 0)
     const gl = canvas.getContext('webgl2')
     const device = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)
     const lamps = u.fixtureColor.value.slice(firstSconce).map((v) => v.clone())
@@ -46,23 +43,38 @@ try {
       return data
     }
     scene.resize(960, 600)
-    const all = capture(1, 1)
-    function changes(image) {
+    function changes(image, reference) {
       let count = 0
-      for (let i = 0; i < all.length; i += 4)
-        if (Math.max(...[0, 1, 2].map((c) => Math.abs(image[i + c] - all[i + c]))) > 3) count++
+      for (let i = 0; i < reference.length; i += 4)
+        if (Math.max(...[0, 1, 2].map((c) => Math.abs(image[i + c] - reference[i + c]))) > 3) count++
       return count
     }
-    const withoutBounce = changes(capture(0, 1))
-    const withoutSconces = changes(capture(1, 0))
+    // Drifting a fraction of a millimetre across the table centre must not
+    // cut away the hearth or flip which half of the room is visible.
+    camera.up.set(0, 0, -1)
+    camera.fov = 90
+    function overhead(offset) {
+      camera.position.set(offset, 5, offset)
+      camera.lookAt(0, 0, 0)
+      return capture(1, 1)
+    }
+    const overheadChanges = changes(overhead(-0.0001), overhead(0.0001))
+    camera.up.set(0, 1, 0)
+    camera.position.set(-0.01820666, 0.28, 1.81141424)
+    camera.lookAt(0.7384, 0, 0.779)
+    camera.fov = 38
+    const all = capture(1, 1)
+    const withoutBounce = changes(capture(0, 1), all)
+    const withoutSconces = changes(capture(1, 0), all)
     scene.resize(2448, 1764)
     capture(1, 1)
-    return { device, withoutBounce, withoutSconces, pixels: all.length / 4 }
+    return { device, overheadChanges, withoutBounce, withoutSconces, pixels: all.length / 4 }
   }, sconceIndex)
   console.log(result)
   await page.screenshot({ path: '.check/lighting.png', clip: { x: 0, y: 0, width: 1759, height: 803 } })
   assert.ok(result.withoutBounce > result.pixels * 0.03)
   assert.ok(result.withoutSconces > result.pixels * 0.03)
+  assert.ok(result.overheadChanges < result.pixels * 0.03, 'Room cut away above the table')
 } finally {
   await browser.close()
   await server.close()
