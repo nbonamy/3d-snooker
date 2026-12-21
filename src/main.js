@@ -80,7 +80,7 @@ function update() {
     $('metric').textContent = shot.before + ' →'
     $('run').textContent = shot.score
     $('footage').href = frame.replay.video + '&t=' + Math.max(0, shot.time - 4) + 's'
-    $('advanceShot').textContent = shot.final ? 'All shots' : 'Next shot'
+    $('advanceShot').textContent = shot.final && frame.target.down ? 'All shots' : 'Continue'
   } else $('choose').title = 'Choose a drill'
   $('percent').textContent = power.value + '%'
   power.style.setProperty('--progress', power.value + '%')
@@ -181,7 +181,7 @@ function shoot() {
 }
 function release() {
   stroke = null
-  if (frame instanceof Drill) frame.saveShot()
+  frame.saveShot?.()
   const cue = frame.balls[0]
   strike(cue, state.angle, speed(), state.tip.x, state.tip.y)
   if (!muted) sound('cue', speed(), cue, view.scene.camera)
@@ -274,11 +274,14 @@ $('sound').onclick = () => {
   $('sound').title = muted ? 'Enable sound (M)' : 'Mute sound (M)'
   $('sound').setAttribute('aria-label', $('sound').title)
 }
-function openShot(index, retry = false, replay = frame.replay) {
+function openShot(index, replay = frame.replay) {
   if (sim || stroke || !replay.shots[index]) return
   $('replays').close()
   if (!saved) saved = { frame, state: { ...state }, power: power.value }
-  frame = new Replay(replay, index)
+  playPosition(new Replay(replay, index))
+}
+function playPosition(position, retry = false) {
+  frame = position
   drag = null
   if (!retry) {
     const [white] = frame.balls
@@ -286,7 +289,8 @@ function openShot(index, retry = false, replay = frame.replay) {
     power.value = 42
     centre()
   }
-  toast(retry ? '' : frame.shot.hint ?? 'Pot in gold · Leave the white in mint')
+  toast(frame.inHand ? 'White in hand · Drag inside the D' :
+    retry ? '' : frame.shot.hint ?? 'Pot in gold · Leave the white in mint')
   update()
 }
 function replayLibrary(selected) {
@@ -297,8 +301,12 @@ function replayLibrary(selected) {
 $('replay').onclick = $('menuReplay').onclick = () => replayLibrary()
 $('prevShot').onclick = () => openShot(frame.index - 1)
 $('nextShot').onclick = () => openShot(frame.index + 1)
-$('retryShot').onclick = () => openShot(frame.index, true)
-$('advanceShot').onclick = () => frame.shot.final ? replayLibrary(frame.replay) : openShot(frame.index + 1)
+$('retryShot').onclick = () => playPosition(frame.retryShot(), true)
+$('advanceShot').onclick = () => {
+  const next = frame.continuePlay()
+  if (next) playPosition(next)
+  else replayLibrary(frame.replay)
+}
 $('choose').onclick = () => frame.shot ? replayLibrary(frame.replay) : library()
 function drillAim() {
   if (!guides) aim(neutralAim())
@@ -436,7 +444,7 @@ window.onkeydown = (e) => {
   if (frame.shot && !sim && !stroke) {
     if (key === '[') return openShot(frame.index - 1)
     if (key === ']') return openShot(frame.index + 1)
-    if (frame.played && key === 'r') return openShot(frame.index, true)
+    if (frame.played && key === 'r') return $('retryShot').click()
   }
   if (!ready()) return
   if (key === 'd' && !e.repeat) return library()
@@ -490,6 +498,7 @@ function animate(ms) {
     state.showCue && !stroke ? preview(frame, state.angle, speed(), state.tip, guides) : null
   if (frame.shot && state.guide?.hit) state.guide.legal = state.guide.hit === frame.target
   state.shot = frame.shot
+  state.target = frame.target
   state.zone = frame.zone
   state.balls = frame.balls
   view.draw(state, now)

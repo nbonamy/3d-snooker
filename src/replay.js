@@ -1,33 +1,66 @@
 import { Frame, names } from './frame.js'
 import { century } from './century.js'
+import { masters } from './masters.js'
 import { maximum } from './maximum.js'
 import { ballColours, diagram } from './tablePreview.js'
 
-const breaks = [maximum, century]
+export const breaks = [masters, maximum, century]
 const $ = id => document.getElementById(id)
 
 export class Replay extends Frame {
-  constructor(replay, index) {
+  constructor(replay, index, position) {
     super()
     this.index = index
     this.replay = replay
     this.shot = replay.shots[index]
-    const { balls, target, value, zone, task } = this.shot
+    const { target, value, zone, task } = this.shot
     this.spec = {
       name: replay.title,
       task: task ?? 'Pot the marked ball in the gold pocket. Finish with the white inside the ring.',
     }
-    this.inHand = false
+    this.inHand = position?.inHand ?? false
     this.on = value
     this.zone = zone
-    this.balls = structuredClone(balls)
+    this.balls = position?.balls ?? structuredClone(this.shot.balls)
     this.target = this.balls[target]
+    // A different red may already have gone down on an earlier shot.
+    if (value === 1 && this.target.down)
+      this.target = this.balls.find(b => b.value === 1 && !b.down)
+  }
+
+  saveShot() {
+    this.start = { balls: structuredClone(this.balls), inHand: this.inHand }
+  }
+
+  retryShot() {
+    return new Replay(this.replay, this.index, this.start)
+  }
+
+  continuePlay() {
+    if (this.shot.final && this.target.down) return null
+    const { shots } = this.replay
+    const { value, clearance } = this.shot
+    const made = this.target.down || this.pots.some(b =>
+      value === 1 ? b.value === 1 : !clearance && b.value > 1)
+    let index = this.index + Number(made)
+    // A cannon can remove several reds. Keep the colour after the last red.
+    if (!this.balls.some(b => b.value === 1 && !b.down))
+      while (shots[index]?.value === 1) index += 2
+    if (!shots[index]) return null
+
+    // Only the normal snooker re-spots may move balls between attempts.
+    const next = new Replay(this.replay, index, { balls: this.balls })
+    for (const b of this.pots.filter(b => b.value > 1).sort((a, b) => b.value - a.value))
+      if (!clearance || b !== this.target) next.respot(b)
+    if (next.balls[0].down) next.hand()
+    return next
   }
 
   finish({ first, pots }) {
     const { cuePocket, pocket, score } = this.shot
     const cue = this.balls[0]
     this.played = true
+    this.pots = pots
     if (first !== this.target) return first ? 'Wrong ball first' : 'No contact'
     if (!this.target.down) return 'Missed pot'
     if (this.target.pocket !== pocket) return 'Wrong pocket'
@@ -35,7 +68,7 @@ export class Replay extends Frame {
     if (!cuePocket && cue.down) return 'White went in'
     this.potted = true
     const distance = Math.hypot(cue.x - this.zone.x, cue.z - this.zone.z)
-    this.matched = cuePocket ? cue.pocket === cuePocket : distance <= this.zone.radius
+    this.matched = cuePocket ? cue.down && cue.pocket === cuePocket : distance <= this.zone.radius
     if (cuePocket) return this.matched ? 'In-off matched · ' + score : 'Potted · Missed the in-off'
     if (this.matched) return 'Shot matched · ' + Math.round(100 * distance) + ' cm from centre'
     return 'Potted · ' + Math.ceil(100 * (distance - this.zone.radius)) + ' cm outside'
@@ -101,7 +134,7 @@ export function showReplays(frame, active, start, selected) {
     }))
     $('historyPanel').onclick = e => {
       const button = e.target.closest('[data-shot]')
-      if (button) start(Number(button.dataset.shot), false, replay)
+      if (button) start(Number(button.dataset.shot), replay)
     }
   }
 

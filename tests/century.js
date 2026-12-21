@@ -1,4 +1,5 @@
-import { maximumAttempts } from './maximum-shots.js'
+import { cases } from './replay-cases.js'
+import { century } from '../src/century.js'
 import { attempts } from './century-shots.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -51,6 +52,13 @@ try {
   assert.match(await page.getAttribute('#footage', 'href'), /t=439s/)
   await capture('red')
   assert.equal(await play(0, 5), 'No contact')
+  assert.equal(await text('advanceShot'), 'Continue')
+  await click('advanceShot')
+  assert.equal(await text('drillName'), 'Shot 27 / 36')
+  assert.ok(await page.isEnabled('#shoot'))
+  await click('choose')
+  await click('timeline [data-shot="26"]')
+  assert.equal(await play(0, 5), 'No contact')
   await click('retryShot')
   assert.match(await play(...attempts[26]), /Shot matched/)
   await capture('matched')
@@ -69,28 +77,38 @@ try {
   for (const [i, controls] of attempts.entries()) {
     const verdict = await play(...controls)
     assert.match(verdict, /matched/, 'Shot ' + (i + 1) + ' · ' + verdict)
-    await click('advanceShot')
+    await click(century.shots[i].final ? 'advanceShot' : 'nextShot')
   }
   assert.equal(await text('mastered'), '36 of 36 matched')
   assert.equal(await page.evaluate(() => localStorage.getItem('snooker.century.2019')), '2'.repeat(36))
   await capture('complete')
-  await click('allBreaks')
-  await click('breaks button:has-text("fastest 147")')
-  assert.equal(await text('mastered'), '0 of 36 matched')
-  assert.equal(await page.getAttribute('#broadcast', 'href'), 'https://www.youtube.com/watch?v=EPPxPukvP74')
-  await capture('maximum-picker')
-  await click('milestones [data-shot="0"]')
-  for (const [i, controls] of maximumAttempts.entries()) {
-    await render()
-    if (i === 0) assert.match(await page.getAttribute('#footage', 'href'), /EPPxPukvP74&t=0s$/)
-    if (i === 35) assert.equal(await text('run'), '147')
-    if ([0, 13, 35].includes(i)) await capture('maximum-' + (i + 1))
-    const verdict = await play(...controls)
-    assert.match(verdict, /Shot matched/, 'Maximum shot ' + (i + 1) + ' · ' + verdict)
-    await click('advanceShot')
+  for (const [replay, solutions] of cases) {
+    if (replay === century) continue
+    const count = replay.shots.length
+    const id = replay.key.split('.')[1]
+    await click('allBreaks')
+    await page.getByText(replay.title, { exact: true }).click({ force: true })
+    assert.equal(await text('mastered'), '0 of ' + count + ' matched')
+    assert.equal(await page.getAttribute('#broadcast', 'href'), replay.video)
+    assert.equal(await page.locator('#timeline button').count(), count)
+    await capture(id + '-picker')
+    await click('milestones [data-shot="0"]')
+    for (const [i, controls] of solutions.entries()) {
+      const shot = replay.shots[i]
+      assert.equal(await page.getAttribute('#footage', 'href'), replay.video + '&t=' + Math.max(0, shot.time - 4) + 's')
+      assert.equal(await text('run'), String(shot.score))
+      if (replay.milestones.some(([index]) => index === i)) {
+        await render()
+        await capture(id + '-' + (i + 1))
+      }
+      const verdict = await play(...controls)
+      assert.match(verdict, /Shot matched/, replay.title + ' shot ' + (i + 1) + ' · ' + verdict)
+      await click(shot.final ? 'advanceShot' : 'nextShot')
+    }
+    assert.equal(await text('mastered'), count + ' of ' + count + ' matched')
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), replay.key), '2'.repeat(count))
+    console.log(replay.title, count, 'matched')
   }
-  assert.equal(await text('mastered'), '36 of 36 matched')
-  assert.equal(await page.evaluate(() => localStorage.getItem('snooker.maximum.1997')), '2'.repeat(36))
   assert.equal(await page.evaluate(() => localStorage.getItem('snooker.century.2019')), '2'.repeat(36))
   await click('exitReplay')
   assert.ok(await page.isVisible('#score'))
@@ -153,7 +171,7 @@ try {
   await click('exitReplay')
   assert.ok(await page.isVisible('#score'))
   assert.deepEqual(errors, [])
-  console.log('All 72 shots, retry, progress, mobile and frame resume passed')
+  console.log('All replay shots, retry, progress, mobile and frame resume passed')
 } finally {
   await browser.close()
 }

@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Replay } from '../src/replay.js'
+import { Replay, breaks } from '../src/replay.js'
 import { century, shots } from '../src/century.js'
-import { maximum } from '../src/maximum.js'
-import { maximumAttempts } from './maximum-shots.js'
-import { attempts } from './century-shots.js'
+import { masters } from '../src/masters.js'
+import { cases } from './replay-cases.js'
 import { D, strike, Simulation, preview, launchSpeed } from '../src/physics.js'
 
 test('the 134 has 36 selectable positions including the left-handed red and final in-off', () => {
@@ -25,13 +24,30 @@ test('the 134 has 36 selectable positions including the left-handed red and fina
   }
 })
 
-for (const [replay, controls] of [[century, attempts], [maximum, maximumAttempts]]) {
+test('every break has its own video, progress and tested controls', () => {
+  assert.deepEqual(new Set(cases.keys()), new Set(breaks))
+  assert.equal(new Set(breaks.map(b => b.key)).size, breaks.length)
+  assert.equal(new Set(breaks.map(b => b.video)).size, breaks.length)
+})
+
+for (const [replay, controls] of cases) {
   test(replay.title + ' · every marked pot and leave is playable in the live solver', () => {
     const { shots } = replay
     assert.equal(controls.length, shots.length)
     for (const [i, [steps, power, x, y]] of controls.entries()) {
       const game = new Replay(replay, i)
       const white = game.balls[0]
+      const active = game.balls.filter(b => !b.down)
+      assert.equal(game.balls.length, 22)
+      assert.ok(active.includes(game.target))
+      for (const [k,b] of active.entries()) {
+        for (const a of active.slice(0,k)) assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>D, 'overlap on shot ' + (i+1))
+      }
+      if (i) {
+        assert.ok(shots[i].time > shots[i-1].time)
+        assert.equal(shots[i-1].zone.x, white.x)
+        assert.equal(shots[i-1].zone.z, white.z)
+      }
       const centre = Math.atan2(game.target.x - white.x, white.z - game.target.z)
       const angle = centre + steps * 0.00012
       const scale = Math.min(1.3/54, 0.48 / Math.hypot(x,y))
@@ -40,11 +56,17 @@ for (const [replay, controls] of [[century, attempts], [maximum, maximumAttempts
       const guide = preview(game, angle, v, tip)
       assert.equal(guide.hit, game.target, 'guide on shot ' + (i+1))
       strike(white, angle, v, tip.x, tip.y)
+      const cushions = []
       const sim = new Simulation(game.balls, (kind, v, b, pocket) => {
         if (kind === 'pot') b.pocket = pocket
+        if (kind === 'rail' && b === game.target) cushions.push(b.x)
       })
       for (let j = 0; j < 20 && !sim.done; j++) sim.advance(1)
       assert.ok(sim.done)
+      if (replay === masters && i === 10) {
+        assert.equal(cushions.length, 1)
+        assert.ok(cushions[0] < -0.85, 'last red doubles off the right cushion')
+      }
       const result = game.finish(sim)
       assert.ok(game.matched, 'shot ' + (i+1) + ' ' + result)
     }
