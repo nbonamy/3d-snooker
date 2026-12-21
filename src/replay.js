@@ -1,8 +1,9 @@
 import { Frame, names } from './frame.js'
 import { century } from './century.js'
+import { maximum } from './maximum.js'
 import { ballColours, diagram } from './tablePreview.js'
 
-const breaks = [century]
+const breaks = [maximum, century]
 const $ = id => document.getElementById(id)
 
 export class Replay extends Frame {

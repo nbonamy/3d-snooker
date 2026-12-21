@@ -79,7 +79,7 @@ function update() {
     $('choose').title = 'Choose a shot'
     $('metric').textContent = shot.before + ' →'
     $('run').textContent = shot.score
-    $('footage').href = frame.replay.video + '&t=' + (shot.time - 4) + 's'
+    $('footage').href = frame.replay.video + '&t=' + Math.max(0, shot.time - 4) + 's'
     $('advanceShot').textContent = shot.final ? 'All shots' : 'Next shot'
   } else $('choose').title = 'Choose a drill'
   $('percent').textContent = power.value + '%'

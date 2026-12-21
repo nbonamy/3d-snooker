@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Replay } from '../src/replay.js'
 import { century, shots } from '../src/century.js'
+import { maximum } from '../src/maximum.js'
+import { maximumAttempts } from './maximum-shots.js'
 import { attempts } from './century-shots.js'
 import { D, strike, Simulation, preview, launchSpeed } from '../src/physics.js'
 
@@ -23,28 +25,31 @@ test('the 134 has 36 selectable positions including the left-handed red and fina
   }
 })
 
-test('every marked pot and leave is playable in the live solver', () => {
-  assert.equal(attempts.length, shots.length)
-  for (const [i, [steps, power, x, y]] of attempts.entries()) {
-    const game = new Replay(century, i)
-    const white = game.balls[0]
-    const centre = Math.atan2(game.target.x - white.x, white.z - game.target.z)
-    const angle = centre + steps * 0.00012
-    const scale = Math.min(1.3/54, 0.48 / Math.hypot(x,y))
-    const tip = { x: x*scale, y: y*scale }
-    const v = launchSpeed(power, tip)
-    const guide = preview(game, angle, v, tip)
-    assert.equal(guide.hit, game.target, 'guide on shot ' + (i+1))
-    strike(white, angle, v, tip.x, tip.y)
-    const sim = new Simulation(game.balls, (kind, v, b, pocket) => {
-      if (kind === 'pot') b.pocket = pocket
-    })
-    for (let j = 0; j < 20 && !sim.done; j++) sim.advance(1)
-    assert.ok(sim.done)
-    const result = game.finish(sim)
-    assert.ok(game.matched, 'shot ' + (i+1) + ' ' + result)
-  }
-})
+for (const [replay, controls] of [[century, attempts], [maximum, maximumAttempts]]) {
+  test(replay.title + ' · every marked pot and leave is playable in the live solver', () => {
+    const { shots } = replay
+    assert.equal(controls.length, shots.length)
+    for (const [i, [steps, power, x, y]] of controls.entries()) {
+      const game = new Replay(replay, i)
+      const white = game.balls[0]
+      const centre = Math.atan2(game.target.x - white.x, white.z - game.target.z)
+      const angle = centre + steps * 0.00012
+      const scale = Math.min(1.3/54, 0.48 / Math.hypot(x,y))
+      const tip = { x: x*scale, y: y*scale }
+      const v = launchSpeed(power, tip)
+      const guide = preview(game, angle, v, tip)
+      assert.equal(guide.hit, game.target, 'guide on shot ' + (i+1))
+      strike(white, angle, v, tip.x, tip.y)
+      const sim = new Simulation(game.balls, (kind, v, b, pocket) => {
+        if (kind === 'pot') b.pocket = pocket
+      })
+      for (let j = 0; j < 20 && !sim.done; j++) sim.advance(1)
+      assert.ok(sim.done)
+      const result = game.finish(sim)
+      assert.ok(game.matched, 'shot ' + (i+1) + ' ' + result)
+    }
+  })
+}
 
 test('the right red, pocket and white finish all matter, and retry resets the layout', () => {
   const tryShot = (change) => {

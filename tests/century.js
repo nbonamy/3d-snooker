@@ -1,3 +1,4 @@
+import { maximumAttempts } from './maximum-shots.js'
 import { attempts } from './century-shots.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -41,7 +42,7 @@ try {
   assert.ok(await page.isVisible('#breaks'))
   assert.ok(!await page.isVisible('#choices'))
   await capture('breaks')
-  await click('breaks button')
+  await click('breaks button:has-text("1,000th century")')
   assert.equal(await page.locator('#timeline button').count(), 36)
   await capture('picker')
   await click('timeline [data-shot="26"]')
@@ -73,12 +74,30 @@ try {
   assert.equal(await text('mastered'), '36 of 36 matched')
   assert.equal(await page.evaluate(() => localStorage.getItem('snooker.century.2019')), '2'.repeat(36))
   await capture('complete')
+  await click('allBreaks')
+  await click('breaks button:has-text("fastest 147")')
+  assert.equal(await text('mastered'), '0 of 36 matched')
+  assert.equal(await page.getAttribute('#broadcast', 'href'), 'https://www.youtube.com/watch?v=EPPxPukvP74')
+  await capture('maximum-picker')
+  await click('milestones [data-shot="0"]')
+  for (const [i, controls] of maximumAttempts.entries()) {
+    await render()
+    if (i === 0) assert.match(await page.getAttribute('#footage', 'href'), /EPPxPukvP74&t=0s$/)
+    if (i === 35) assert.equal(await text('run'), '147')
+    if ([0, 13, 35].includes(i)) await capture('maximum-' + (i + 1))
+    const verdict = await play(...controls)
+    assert.match(verdict, /Shot matched/, 'Maximum shot ' + (i + 1) + ' · ' + verdict)
+    await click('advanceShot')
+  }
+  assert.equal(await text('mastered'), '36 of 36 matched')
+  assert.equal(await page.evaluate(() => localStorage.getItem('snooker.maximum.1997')), '2'.repeat(36))
+  assert.equal(await page.evaluate(() => localStorage.getItem('snooker.century.2019')), '2'.repeat(36))
   await click('exitReplay')
   assert.ok(await page.isVisible('#score'))
   // Cycling once reveals which view was active when the replay opened.
   for (const next of ['Cue view', 'Overhead view', 'Table view']) {
     await click('replay')
-    await click('breaks button')
+    await click('breaks button:has-text("1,000th century")')
     await click('timeline [data-shot="26"]')
     await click('nextShot')
     await render()
@@ -106,11 +125,13 @@ try {
   await render()
   await page.keyboard.press('b')
   await capture('breaks-phone')
+  await click('breaks button:has-text("fastest 147")')
+  await capture('maximum-phone')
   await page.keyboard.press('Escape')
   await click('menu')
   await click('menuReplay')
   assert.match(await text('breaks'), /36 of 36 matched/)
-  await click('breaks button')
+  await click('breaks button:has-text("1,000th century")')
   assert.equal(await text('mastered'), '36 of 36 matched')
   await capture('phone')
   await click('timeline [data-shot="0"]')
@@ -132,7 +153,7 @@ try {
   await click('exitReplay')
   assert.ok(await page.isVisible('#score'))
   assert.deepEqual(errors, [])
-  console.log('All 36 shots, retry, progress, mobile and frame resume passed')
+  console.log('All 72 shots, retry, progress, mobile and frame resume passed')
 } finally {
   await browser.close()
 }

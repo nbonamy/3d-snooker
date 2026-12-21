@@ -29,9 +29,14 @@ The layouts adapt [Cuestars potting and clearance challenges](https://www.cuesta
 
 ## Replay famous breaks
 
-Choose **Replay** or press **B**, then select **O’Sullivan’s 1,000th century**. Start from any of the 36 shots from the 2019 Players Championship final. Gold marks the ball and pocket. Finish with the centre of the white inside the mint circle, within 18 cm of the next shot’s starting point. On the final black, recreate the in-off that ended the break at 134.
+Choose **Replay** or press **B**. Pick a break and start on any of its 36 shots.
 
-**Watch** opens the corresponding moment in [World Snooker Tour’s broadcast](https://www.youtube.com/watch?v=TzASERHqG4Y). The layouts are estimates from that footage. Each shot starts from its reconstructed position. Use **[** and **]** to change shots or **R** after a shot to retry with the same aim, spin and power. The picker saves your best result for each shot in this browser.
+- [**O’Sullivan’s fastest 147**](https://www.youtube.com/watch?v=EPPxPukvP74) against Mick Price at the 1997 World Championship. Try the opening long red, split the pack on shot 14 or clear the colours to finish the maximum.
+- [**O’Sullivan’s 1,000th century**](https://www.youtube.com/watch?v=TzASERHqG4Y) against Neil Robertson in the 2019 Players Championship final. Take on the left-handed red for 100 and recreate the final in-off that ended the break at 134.
+
+Gold marks the ball and pocket. Finish with the centre of the white inside the mint circle, within 18 cm of the next shot’s starting point. Each shot starts from its reconstructed position. **Watch** opens the corresponding moment in the World Snooker Tour broadcast. Positions are estimates from the footage, cross-checked for the 147 against [WST’s overhead reconstruction](https://www.youtube.com/watch?v=NHsR6GMe7dA).
+
+Use **[** and **]** to change shots or **R** after a shot to retry with the same aim, spin and power. The picker saves your best result for each shot in this browser.
 
 ## Run locally
 
@@ -52,7 +57,7 @@ npm run build
 npm run preview
 ```
 
-In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:menu` for options and guides, `npm run test:spin` for touch controls, `npm run test:practice` for drills, `npm run test:century` for the historic break and `npm run test:overhead` for line stability.
+In another terminal, run `npx playwright install chromium --only-shell`, then `npm run smoke`. Set `SITE` to test another URL. The browser test plays a scoring break and saves views in `.check/`. Run `npm run test:menu` for options and guides, `npm run test:spin` for touch controls, `npm run test:practice` for drills, `npm run test:century` for both historic breaks and `npm run test:overhead` for line stability.
 
 ## Physics references
 

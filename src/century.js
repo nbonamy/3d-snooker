@@ -1,4 +1,4 @@
-import { ball, pockets, spots } from './physics.js'
+import { breakShots } from './breakShots.js'
 
 // Approximate ball centres in millimetres, reconstructed from WST's full
 // frame (TzASERHqG4Y). Positive x is left in the broadcast, +z is baulk.
@@ -39,37 +39,15 @@ const rows = [
   [497,283,4,'RG',503], [291,-165,5,'RM',513],
   [390,-936,6,'RM',525], [-618,-1473,7,'L',534],
 ]
-const holes = { L: 4, R: 1, LM: 3, RM: 0, LY: 5, RG: 2 }
-let score = 0
-let removed = 0
-export const shots = rows.map(([x, z, value, pocket, time], i) => {
-  const balls = [ball(0, x / 1000, z / 1000)]
-  for (let v = 2; v <= 7; v++) {
-    const b = ball(v, ...spots[v])
-    if (v === 6 && i < 22) b.z = -0.84
-    b.down = i >= 30 && v < value
-    balls.push(b)
-  }
-  for (const [key, pos] of Object.entries(moves[i+1] ?? {})) reds[key - 1] = pos
-  for (const [j, [rx, rz]] of reds.entries()) {
-    const b = ball(1, rx / 1000, rz / 1000)
-    b.down = j < removed
-    balls.push(b)
-  }
-  const target = value === 1 ? 7 + removed++ : value - 1
-  const before = score
-  const final = i === rows.length - 1
-  if (!final) score += value
-  const zone = final ? pockets[holes.LM] : { x: rows[i+1][0] / 1000, z: rows[i+1][1] / 1000 }
-  return { balls, target, value, before, score, pocket: pockets[holes[pocket]], time,
-    zone: { x: zone.x, z: zone.z, radius: final ? 0.13 : 0.18 }, final }
+export const shots = breakShots({
+  rows, reds, moves, inOff: 'LM',
+  colours: (shot, value) => value === 6 && shot <= 22 ? [0, -840] : null,
 })
 
 shots[26].hint = 'The left-handed red for 100'
 const last = shots.at(-1)
 last.hint = 'Final in-off · Black in gold, white in mint'
 last.task = 'Recreate the final in-off. Pot the black in gold and send the white into the marked middle pocket.'
-last.cuePocket = pockets[holes.LM]
 
 export const century = {
   key: 'snooker.century.2019',

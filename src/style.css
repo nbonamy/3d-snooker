@@ -791,7 +791,8 @@ nav .mode {
   align-items: center;
   gap: 12px;
 }
-#milestones { margin: 18px 0 }
+#match { text-wrap: balance; }
+#milestones { margin: 18px 0; align-items: stretch }
 #milestones button {
   flex: 1;
   border-radius: 8px;
