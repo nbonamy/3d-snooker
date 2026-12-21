@@ -114,7 +114,17 @@ try {
   console.log('After break', await page.innerText('#board'))
   assert.equal(await page.textContent('#s1'), '1')
   assert.equal(await page.textContent('#target'), 'Colour')
-  await page.click('#menu')
+  await page.keyboard.press('Escape')
+  const back = page.getByRole('link', { name: 'Back to game selection', exact: true })
+  assert.ok(await back.isVisible())
+  await page.keyboard.press('Tab')
+  assert.ok(await back.evaluate(link => link === document.activeElement))
+  const game = new URL(page.url())
+  const selector = game.pathname.startsWith('/3d-games/')
+    ? new URL('/3d-games/', game).href
+    : 'http://127.0.0.1:8787/3d-games/'
+  assert.equal(new URL(await back.getAttribute('href'), game).href, selector)
+  assert.equal(await back.getAttribute('target'), null)
   await page.click('#restart')
   assert.equal(await page.textContent('#s1'), '0')
   await page.setViewportSize({ width: 390, height: 844 })

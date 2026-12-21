@@ -56,6 +56,11 @@ nav,
 button {
   pointer-events: auto;
 }
+button,
+#backToMenu {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
 button {
   color: inherit;
   border: 0;
@@ -67,9 +72,14 @@ button {
     filter 0.15s,
     background-color 0.15s;
 }
-button:hover {
+button:hover,
+button:focus-visible {
   filter: brightness(1.16);
 }
+button:focus-visible {
+  text-shadow: 0 0 8px #edc48799;
+}
+form button:focus-visible { color: var(--gold) }
 button:disabled {
   opacity: 0.6;
   cursor: default;
@@ -403,6 +413,18 @@ dialog::backdrop {
   background: #0007;
   backdrop-filter: blur(6px);
 }
+#settings { padding-top: 16px }
+#settings form button { width: 44px; height: 44px; margin-right: -12px }
+#backToMenu {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--gold);
+  text-decoration: none;
+}
+#backToMenu:hover,
+#backToMenu:focus-visible { text-decoration: underline }
 form {
   float: right;
   font-size: 24px;

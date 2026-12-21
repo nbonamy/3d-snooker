@@ -10,6 +10,8 @@ import { sound, unlock } from './audio.js'
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas'),
   dialog = $('settings')
+// Standalone Vite serves only Snooker, without the shared selector.
+if (!location.pathname.startsWith('/3d-games/')) $('backToMenu').href = 'http://127.0.0.1:8787/3d-games/'
 const modalOpen = () => dialog.open || $('library').open || $('replays').open || $('result').open
 const rules = $('rules').textContent
 let saved
@@ -415,7 +417,10 @@ window.onkeydown = (e) => {
   const key = e.key.toLowerCase()
   if (!picker.hidden && key === 'escape') return showPicker(false)
   if ([' ', 'b', 'd'].includes(key)) showPicker(false)
-  if (key === 'escape') return $('menu').click()
+  if (key === 'escape') {
+    e.preventDefault() // Don't dismiss the newly opened dialog with the same key.
+    return $('menu').click()
+  }
   if (key === 'm' && !e.repeat) return $('sound').click()
   if (key === '0' && state.mode !== 2 && !e.metaKey && !e.ctrlKey) {
     if (state.mode === 1) state.cueHeight = defaultCueHeight
