@@ -10,7 +10,7 @@ import { R } from './physics.js'
 import fragment from './club.glsl?raw'
 
 const profiles = {
-  high: { mode: 'auto', density: 2, pixels: 4e6, fire: true },
+  high: { mode: 'auto', density: 2, pixels: 2_350_000, fire: true },
   medium: { mode: 'auto', density: 1.25, pixels: 2e6 },
   low: { mode: 'basic', density: 1, pixels: 640000 },
 }
@@ -44,7 +44,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
   async function loadRenderer(mode, low = mode === 'basic') {
     const next = engine?.supportsLoadMode || scene?.mode === mode
       ? engine
-      : createEngine(canvas, { mode, rendererOptions: { antialias: true } })
+      : createEngine(canvas, { mode, resolutionKey: 'snooker.resolution', rendererOptions: { antialias: true } })
     const materials = low ? {} : rendering.materials
     // Keep the full effects for High and Medium on devices that fall back
     // to basic automatically. Only an explicit Low selection cuts them.
@@ -126,7 +126,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       loading = false
     }
   }
-  function render(t) {
+  function render(t, active = false) {
     const flicker = fire ? fire.update(uniforms.uFrames.value, t) : 0.3
     uniforms.uFireLight.value = flicker
     if (scene.mode === 'hdr') {
@@ -140,21 +140,33 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
         )
       }
     }
-    scene.render(t)
+    if (active) scene.render(t)
+    else scene.render(t, false, false)
     camera.updateProjectionMatrix()
     if (canvas.dataset.renderer !== scene.mode) canvas.dataset.renderer = scene.mode
     if (canvas.dataset.quality !== quality) canvas.dataset.quality = quality
   }
   function resize() {
-    const { density: limit, pixels } = profiles[quality]
-    const density = Math.max(devicePixelRatio, scene.mode === 'hdr' ? 1.5 : 1)
-    scene.resize(innerWidth, innerHeight, Math.min(density, limit, Math.sqrt(pixels / (innerWidth * innerHeight))))
+    if (engine.setResolution) scene.resize(innerWidth, innerHeight, quality)
+    else {
+      // Older local engine checkouts expect a numeric pixel ratio.
+      const { density, pixels } = profiles[quality]
+      const ratio = Math.min(devicePixelRatio, density, Math.sqrt(pixels / (innerWidth * innerHeight)))
+      scene.resize(innerWidth, innerHeight, ratio)
+    }
     redraw = true
   }
   canvas.addEventListener('webglcontextrestored', () => {
     redraw = true
   })
   await setQuality(initialQuality)
+  const resolution = engine.setResolution && {
+    get mode() { return engine.getResolution().mode },
+    set(mode) {
+      engine.setResolution(mode)
+      redraw = true
+    },
+  }
   const rotation = new T.Quaternion(),
     matrix = new T.Matrix4(),
     target = new T.Vector3(),
@@ -163,7 +175,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     ray.setFromCamera({ x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight }, camera)
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -R), new T.Vector3())
   }
-  function draw(state, t) {
+  function draw(state, t, active = true) {
     lastState = state
     redraw = false
     lastTime = t
@@ -281,11 +293,11 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       }
     }
     patches?.prepare(scene, state, uniforms.uStick.value, ballsMoved)
-    render(t)
+    render(t, active)
     idleSamples = scene.mode === 'hdr' && mode !== 2 ? 10 : 0
   }
   function idle(t) {
-    if (redraw && lastState) return draw(lastState, t)
+    if (redraw && lastState) return draw(lastState, t, false)
     if (fire) return render(t)
     // Let temporal antialiasing settle at a fixed time, then leave the
     // canvas untouched until input or motion changes the table.
@@ -299,5 +311,5 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     scene.reset()
     redraw = true
   }
-  return { draw, resize, ground, idle, setCloth, setQuality, get scene() { return scene } }
+  return { draw, resize, ground, idle, setCloth, setQuality, resolution, get scene() { return scene } }
 }

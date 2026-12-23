@@ -6,7 +6,8 @@ const browser = process.env.WEBKIT === '1'
   ? await webkit.launch()
   : await chromium.launch({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true })
+  const dpr = Number(process.env.DPR ?? 2)
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: dpr, hasTouch: true })
   const errors = []
   const requests = []
   page.on('pageerror', e => errors.push(e.message))
@@ -62,9 +63,16 @@ try {
   await open()
   assert.equal(await page.locator('#quality input:checked').count(), 1, 'Missing graphics quality setting')
   assert.ok(await page.isChecked('[name=quality][value=high]'))
+  assert.ok(await page.isVisible('#resolutionSetting'), 'Missing resolution controls')
+  assert.deepEqual(await page.locator('#resolution label').allTextContents(), ['Auto', '100%', '85%', '70%', '50%'])
+  assert.ok(await page.isChecked('[name=resolution][value=auto]'))
   await capture('options')
   await click('doneOptions')
   const high = await dimensions()
+  // At this aspect ratio the pixel budgets cap High and Medium before
+  // their density limits. Neither should exceed the browser's own scale.
+  const atMost = (w, h) => [Math.min(w, Math.floor(1440 * dpr)), Math.min(h, Math.floor(900 * dpr))]
+  assert.deepEqual(high.slice(0, 2), atMost(1939, 1211))
   const passes = { high: await draw(1) }
   assert.ok(passes.high > 0)
   assert.ok(requests.some(url => url.includes('/flames')))
@@ -73,7 +81,7 @@ try {
   await open()
   await pick('medium')
   const medium = await dimensions()
-  assert.ok(medium[0] < high[0] && medium[1] < high[1])
+  assert.deepEqual(medium.slice(0, 2), atMost(1788, 1118))
   assert.equal(medium[2], high[2])
   assert.equal(await draw(60), 0, 'Medium still redraws an idle table')
   await capture('medium')
@@ -85,8 +93,7 @@ try {
   await click('difficulty [value=easy]')
   await pick('low')
   const low = await dimensions()
-  assert.ok(low[0] < medium[0] && low[1] < medium[1])
-  assert.ok(low[0] * low[1] <= 640000)
+  assert.deepEqual(low.slice(0, 2), atMost(1011, 632))
   assert.equal(low[2], 'basic')
   assert.equal(await draw(60), 0, 'Low still redraws an idle table')
   await capture('low')
@@ -202,6 +209,23 @@ try {
     assert.equal(requests.some(url => url.includes('/flames')), false, 'Flame atlas fetched on ' + preset)
     if (preset === 'low') assert.equal(requests.some(url => url.endsWith('.bin')), false)
     assert.equal(await draw(30), 0)
+    await open()
+    if (preset === 'low') {
+      for (const value of ['1', '0.85', '0.7', '0.5']) {
+        await page.locator('[name=resolution][value="' + value + '"]').tap({ force: true })
+        assert.ok(await draw(1) > 0, 'Resolution must redraw the paused table')
+        assert.equal(await draw(10), 0, 'Low must return to idle after a resolution change')
+        assert.equal(await page.evaluate(() => localStorage.getItem('snooker.resolution')), value)
+      }
+    } else {
+      // The last choice survives a renderer switch and reload.
+      assert.ok(await page.isChecked('[name=resolution][value="0.5"]'))
+      await click('resolution [value=auto]')
+      assert.ok(await draw(1) > 0)
+    }
+    assert.ok(await page.isChecked('[name=quality][value=' + preset + ']'))
+    await click('doneOptions')
+    if (preset === 'low') await checkAim('50% table')
   }
   // Keep the table responsive even when the optional High texture is slow.
   let release
@@ -231,6 +255,9 @@ try {
     if (width === 390 || width === 844) await capture(width === 390 ? 'phone' : 'landscape')
   }
   await pick('high')
+  // A phone-sized viewport fits the full browser density up to 2×.
+  const scale = Math.min(dpr, 2)
+  assert.deepEqual((await dimensions()).slice(0, 2), [Math.floor(844 * scale), Math.floor(390 * scale)])
   await capture('high')
   assert.deepEqual(errors, [])
   console.log('Graphics levels, idle rendering, asset loading, scoring, touch and persistence passed')

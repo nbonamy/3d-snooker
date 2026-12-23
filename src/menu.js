@@ -33,7 +33,7 @@ export function readOptions() {
   }
 }
 
-export function setupMenu(settings, onChange) {
+export function setupMenu(settings, onChange, resolution) {
   const dialog = $('settings')
   const rules = $('rules').textContent
   let title = 'Game menu'
@@ -69,22 +69,26 @@ export function setupMenu(settings, onChange) {
     }
   }
 
-  function choices(id, items) {
-    for (const name of Object.keys(items)) {
+  function choices(id, names, selected = settings[id]) {
+    for (const name of names) {
       const row = document.createElement('label')
       const radio = document.createElement('input')
       radio.type = 'radio'
       radio.name = id
       radio.value = name
-      radio.checked = name === settings[id]
+      radio.checked = name === selected
       if (id === 'cloth') row.style.setProperty('--swatch', cloths[name][1])
-      row.append(radio, label(name))
+      row.append(radio, typeof name === 'number' ? name * 100 + '%' : label(name))
       $(id).append(row)
     }
   }
-  choices('difficulty', levels)
-  choices('cloth', cloths)
-  choices('quality', graphics)
+  choices('difficulty', Object.keys(levels))
+  choices('cloth', Object.keys(cloths))
+  choices('quality', Object.keys(graphics))
+  if (resolution) {
+    choices('resolution', ['auto', 1, 0.85, 0.7, 0.5], resolution.mode)
+    $('resolutionSetting').hidden = false
+  }
   const difficultyField = $('difficulty').closest('fieldset')
   const level = () => $('difficulty').querySelector(':checked').value
   let personalLevel = level()
@@ -104,7 +108,11 @@ export function setupMenu(settings, onChange) {
     return { difficulty, cloth, quality }
   }
   apply()
-  $('options').onchange = () => {
+  $('options').onchange = ({ target }) => {
+    if (target.name === 'resolution') {
+      resolution.set(target.value === 'auto' ? 'auto' : Number(target.value))
+      return
+    }
     const prefs = apply()
     if (!difficultyField.disabled) personalLevel = prefs.difficulty
     else prefs.difficulty = personalLevel

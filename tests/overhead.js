@@ -6,7 +6,9 @@ import { pockets, W, L } from '../src/physics.js'
 // Average along each line so a one-pixel shift can't hide in the whole image.
 const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 }, deviceScaleFactor: Number(process.env.DPR ?? 1),
+  })
   await page.addInitScript(quality => {
     localStorage.setItem('snooker.options', JSON.stringify({ quality }))
     window.requestAnimationFrame = (fn) => { window.tick = fn }
@@ -17,6 +19,7 @@ try {
     const canvas = document.querySelector('canvas')
     const gl = canvas.getContext('webgl2')
     const scale = canvas.width / innerWidth
+    if (scale > devicePixelRatio) throw Error('Overhead view exceeds the browser pixel ratio')
     function strip(x, y, width, height, vertical = false, channel = 0) {
       const w = Math.round(width * scale), h = Math.round(height * scale)
       const data = new Uint8Array(w * h * 4)
@@ -36,9 +39,9 @@ try {
     for (let i = 0; i < 16; i++) render()
     const samples = { brass: [], marker: [], baulk: [] }
     for (let i = 0; i < 32; i++) {
-      // Low is idle between inputs. Keep the table rendering while we
-      // measure the stationary lines during fine changes to the aim.
-      if (canvas.dataset.quality === 'low')
+      // Medium and Low are idle between inputs. Keep the table rendering
+      // while we measure the stationary lines during fine changes to the aim.
+      if (canvas.dataset.quality !== 'high')
         window.dispatchEvent(new KeyboardEvent('keydown', { key: i % 2 ? 'ArrowLeft' : 'ArrowRight' }))
       render()
       samples.brass.push(strip(209, 119, 300, 11))

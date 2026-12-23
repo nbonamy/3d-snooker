@@ -40,7 +40,7 @@ const { openMenu, level, matchLevel } = setupMenu(options, (difficulty, colour, 
   view.setCloth(colour)
   view.setQuality(quality)
   dirty = true
-})
+}, view.resolution)
 if (!guides) aim(neutralAim())
 const power = $('power')
 const speed = () => launchSpeed(power.value, state.tip)
@@ -755,7 +755,8 @@ function advanceMotion(time) {
 }
 function animate(ms) {
   requestAnimationFrame(animate)
-  if ((modalOpen() && !match?.current && state.balls) || (match?.current && match.paused) || (opponent && document.hidden)) {
+  const menuOpen = modalOpen()
+  if ((menuOpen && !match?.current && state.balls) || (match?.current && match.paused) || (opponent && document.hidden)) {
     last = ms / 1000
     rolling(null)
     return view.idle(last)
@@ -775,7 +776,7 @@ function animate(ms) {
   state.target = frame.target
   state.zone = frame.zone
   state.balls = frame.balls
-  view.draw(state, now)
+  view.draw(state, now, !menuOpen)
 }
 update()
 toast('')

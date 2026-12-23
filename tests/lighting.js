@@ -32,9 +32,10 @@ try {
     const { render, moved } = low
     const gl = canvas.getContext('webgl2')
     const draw = gl.drawElements
-    let frames = 0, contacts = 0, triangles = 0, inside = false
+    let frames = 0, contacts = 0, triangles = 0, inside = false, sampling
     low.render = (...args) => {
       frames++
+      sampling = args[2] !== false
       triangles = 0
       inside = true
       try { return render(...args) }
@@ -55,14 +56,31 @@ try {
       const cached = low.setStaticCache && state.mode !== 1
       if (triangles === 0 || (triangles < 1000) !== !!cached) throw Error(`Unexpected aim cost in mode ${state.mode}`)
     }
+    if (!sampling) throw Error('Aiming must sample active performance')
+    view.resize()
     view.idle(1)
+    if (sampling || frames !== 10) throw Error('Idle redraws must suspend resolution sampling')
+    view.idle(1.5)
     state.showCue = false
     balls[0].x += 0.1
     view.draw(state, 2)
     balls[0].x -= 0.1
     gl.drawElements = draw
-    if (frames !== 10 || contacts !== 2) throw Error(`Low rendered ${frames} frames and refreshed shadows ${contacts} times`)
-    await view.setQuality('high')
+    if (!sampling || frames !== 11 || contacts !== 2) throw Error(`Low rendered ${frames} frames and refreshed shadows ${contacts} times`)
+    // Cover idle frames from both temporal antialiasing and the fireplace.
+    for (const quality of ['medium', 'high']) {
+      await view.setQuality(quality)
+      const { scene } = view
+      const render = scene.render
+      const samples = []
+      scene.render = (...args) => { samples.push(args[2] !== false); return render(...args) }
+      state.mode = 0
+      view.draw(state, 3)
+      view.idle(3.1)
+      view.draw(state, 3.2, false)
+      scene.render = render
+      if (samples.join() !== 'true,false,false') throw Error('Unexpected resolution sampling on ' + quality)
+    }
     const { scene } = view
     const { camera, uniforms: u } = scene
     if (scene.mode !== 'hdr') throw Error('HDR lighting tests need the local shader-capable engine')

@@ -11,7 +11,9 @@ Open the game menu with **Esc**. **Controls** lists the shot and camera gestures
 - **Hard** shows the first 50 cm of aim and up to 14 cm after a close contact.
 - **Pro** removes the guides and automatic aim. Practice and Replay still mark their objectives.
 
-For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting, reduces resolution and turns off the flames. **Low** reduces resolution further and simplifies room details and lighting. Both lower settings stop redrawing a still table. You can change quality mid-frame without changing the physics or your opponent’s settings.
+For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting and turns off the flames. **Low** simplifies room details and lighting. Both lower settings reduce the maximum resolution and stop redrawing a still table.
+
+**Options → Resolution** defaults to **Auto**, which adjusts detail during play to keep the game smooth. Choose **100%**, **85%**, **70%** or **50%** to lock the 3D view to that fraction of the maximum width and height for your screen and graphics quality. Menus stay sharp. You can change either setting mid-frame without affecting the physics or your opponent’s view.
 
 Press **Backquote** (below Esc on a US keyboard) to show or hide the frame rate. A still table can read **0 FPS** on Medium and Low. Aim or take a shot to check performance.
 
@@ -114,7 +116,7 @@ Press **M** to mute or unmute. Run `npm run test:audio` against the preview to c
 
 High and Medium use HDR shading on supported hardware. Low uses the engine’s basic renderer, a single highlight on each ball and a contact map for shadows. Aiming in a fixed view on Low reuses the room and table until the camera or layout changes. Browsers without floating-point targets also use basic rendering.
 
-Run `npm run test:graphics` against the preview to check rendering, asset loading and quality changes during play. Use `WEBKIT=1` for WebKit and `QUALITY=low npm run test:overhead` to check the rails, pockets and cue shadow on Low.
+Run `npm run test:graphics` against the preview to check rendering, asset loading, resolution and quality changes during play. Use `WEBKIT=1` for WebKit, `DPR=1` for a standard-density display and `QUALITY=low npm run test:overhead` to check the rails, pockets and cue shadow on Low.
 
 All three settings show the fine wool nap on the bed and cushions. Zoom in from cue view to see it up close. Run `npm run test:cloth` to check the texture and its stability during fine aiming.
 
