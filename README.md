@@ -13,6 +13,8 @@ Open the game menu with **Esc**. **Controls** lists the shot and camera gestures
 
 For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting, reduces resolution and turns off the flames. **Low** reduces resolution further and simplifies room details and lighting. Both lower settings stop redrawing a still table. You can change quality mid-frame without changing the physics or your opponent’s settings.
 
+Press **Backquote** (below Esc on a US keyboard) to show or hide the frame rate. A still table can read **0 FPS** on Medium and Low. Aim or take a shot to check performance.
+
 In cue view, drag up or down to adjust your eye height. Drag left or right to aim. The first direction of each drag locks it to one control.
 
 In table view, **⌘-drag** or right-drag to orbit and hold **Shift** with either gesture to pan. In either view, scroll to zoom and press **0** to reset the camera. Replay opens in your current view.
@@ -110,7 +112,9 @@ Press **M** to mute or unmute. Run `npm run test:audio` against the preview to c
 
 ## Room lighting
 
-High and Medium use HDR shading on supported hardware. Low and browsers without floating-point targets use the basic renderer. The game ships the club lightmap and probe grid in `public/`. Run `npm run test:graphics` against the preview to verify rendering, asset loading and switching quality during play.
+High and Medium use HDR shading on supported hardware. Low uses the engine’s basic renderer, a single highlight on each ball and a contact map for shadows. Aiming in a fixed view on Low reuses the room and table until the camera or layout changes. Browsers without floating-point targets also use basic rendering.
+
+Run `npm run test:graphics` against the preview to check rendering, asset loading and quality changes during play. Use `WEBKIT=1` for WebKit and `QUALITY=low npm run test:overhead` to check the rails, pockets and cue shadow on Low.
 
 All three settings show the fine wool nap on the bed and cushions. Zoom in from cue view to see it up close. Run `npm run test:cloth` to check the texture and its stability during fine aiming.
 

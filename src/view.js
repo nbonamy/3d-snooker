@@ -1,8 +1,7 @@
 import { createEngine } from '@nbonamy/3d'
-import { surfacePlan } from '@nbonamy/3d/engine/render/mapped.js'
 import { assets, atlasSize, probes, lighting, rendering, hearthIndex } from './lighting.js'
 import * as T from 'three'
-import { makeAimLayer, clubMaterial } from './aim.js'
+import { makeAimPatches } from './aim.js'
 import { makeFire } from './fire.js'
 import { baizeMap } from './baize.js'
 import { leatherMap } from './leather.js'
@@ -16,19 +15,7 @@ const profiles = {
   low: { mode: 'basic', density: 1, pixels: 640000 },
 }
 
-// The original Git pin predates rendering.materials.shader. Keep the same
-// surface lighting on its merged geometry when running without the link.
-function pinnedRenderer(scene, uniforms) {
-  const world = new T.Scene()
-  const material = clubMaterial(uniforms)
-  world.add(new T.Mesh(scene.model.geometry, material))
-  return (t) => {
-    scene.uniforms.time.value = t
-    scene.renderer.render(world, scene.camera)
-  }
-}
 export async function makeView(canvas, balls, initialQuality = 'high') {
-  const supportsShader = 'custom' in surfacePlan({})
   const cue = { x: 0, z: 0 },
     parts = balls.map((b) => ({ ...b }))
   const uniforms = {
@@ -49,51 +36,63 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     uCloth: { value: new T.Vector3(0.008, 0.313, 0.105) },
     uBaize: { value: baizeMap() },
   }
-  let engine, scene, camera, model, drawScene, fire, quality, requested, aimLayer
-  let loading = false, lastMode, lastState, redraw, idleSamples, lastTime, lastShot, lastZone
+  let engine, scene, camera, model, fire, quality, requested, patches
+  let loading = false, lastMode, lastState, redraw, idleSamples, lastTime
 
-  // Only Low changes the rendering pipeline. Keep the same canvas and the
-  // game's live ball and camera state when replacing the engine instance.
-  async function loadRenderer(mode) {
-    const basic = mode === 'basic'
-    const next = createEngine(canvas, { mode, rendererOptions: { antialias: true } })
-    // Both renderers use the same context. Invalidate cached GL state so
-    // the current one can keep drawing while the next loads the lightmaps.
-    scene?.renderer.resetState()
-    const materials = basic ? {} : rendering.materials
+  // Switch modes on one renderer. Older engine checkouts choose a mode
+  // at construction, so reuse those only if the mode already matches.
+  async function loadRenderer(mode, low = mode === 'basic') {
+    const next = engine?.supportsLoadMode || scene?.mode === mode
+      ? engine
+      : createEngine(canvas, { mode, rendererOptions: { antialias: true } })
+    const materials = low ? {} : rendering.materials
+    // Keep the full effects for High and Medium on devices that fall back
+    // to basic automatically. Only an explicit Low selection cuts them.
+    const shader = { fragment: low ? '#define SNOOKER_LOW\n' + fragment : fragment, uniforms }
+    const nextPatches = low ? makeAimPatches(cue, uniforms.uBackdrop) : null
+    // On Low the engine's contact map covers the cloth. The small core
+    // grounds each ball and the broader shadow falls away from the lamps.
+    const contacts = low ? {
+      bounds: [-1, -1.9, 1, 1.9],
+      density: 192,
+      planes: [{ height: 0 }],
+      moving: () => uniforms.uBalls.value.filter(p => p.y > 0).flatMap(({ x, z }) => [
+        { x, z, w: 0.03, d: 0.03, height: 0.012 },
+        { x: 1.021 * x, z: 1.021 * z, w: 0.055, d: 0.074, height: 0.023, opacity: 0.94 },
+      ]),
+    } : rendering.contacts
     const world = {
-      build: () => buildModel(parts, cue, basic),
-      textures: basic ? {} : { hide: leatherMap() },
+      build: () => buildModel(parts, cue, low),
+      textures: low ? {} : { hide: leatherMap() },
       assets,
       atlasSize,
       probes,
       lighting,
       aperture: 0,
       environment: { center: [0, 0.54, 0], exclude: 0.45, resolution: 128 },
-      rendering: { ...rendering, materials: { ...materials, shader: { fragment, uniforms } } },
+      rendering: { ...rendering, contacts, staticCache: nextPatches?.config, materials: { ...materials, shader } },
     }
     let nextScene
     try {
-      nextScene = await next.load(world)
+      nextScene = await next.load(world, { mode })
     } catch (error) {
-      next.dispose()
-      if (basic) throw error
+      nextPatches?.dispose()
+      if (next !== engine) next.dispose()
+      if (mode === 'basic') throw error
       console.warn('Room lighting unavailable, using basic rendering.', error)
-      if (!scene) await loadRenderer('basic')
+      await loadRenderer('basic', false)
       return
     }
-    if (engine) {
-      aimLayer?.dispose()
+    if (engine && next !== engine) {
       uniforms.uBaize.value.dispose()
       engine.dispose()
-      nextScene.renderer.resetState()
     }
     engine = next
+    patches?.dispose()
+    patches = nextPatches
     scene = nextScene
     camera = scene.camera
     model = scene.model
-    drawScene = scene.uniforms.uBalls ? scene.render : pinnedRenderer(scene, uniforms)
-    aimLayer = basic && scene.uniforms.uBalls ? makeAimLayer(scene, uniforms, cue) : null
     lastMode = undefined
     for (const pos of uniforms.uBalls.value) pos.setScalar(NaN)
   }
@@ -115,8 +114,8 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
           }
         }
         fire?.texture.dispose()
-        if (!scene || (supportsShader && profiles[next].mode !== profiles[quality].mode))
-          await loadRenderer(supportsShader ? profiles[next].mode : 'basic')
+        if (!scene || profiles[next].mode !== profiles[quality].mode)
+          await loadRenderer(profiles[next].mode)
         fire = animation
         uniforms.uFlames.value = !!fire
         uniforms.uFire.value = fire?.texture ?? null
@@ -127,7 +126,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       loading = false
     }
   }
-  function render(t, layer) {
+  function render(t) {
     const flicker = fire ? fire.update(uniforms.uFrames.value, t) : 0.3
     uniforms.uFireLight.value = flicker
     if (scene.mode === 'hdr') {
@@ -141,21 +140,18 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
         )
       }
     }
-    if (layer) layer.draw(lastState, matrix, t)
-    else drawScene(t)
+    scene.render(t)
     camera.updateProjectionMatrix()
     if (canvas.dataset.renderer !== scene.mode) canvas.dataset.renderer = scene.mode
     if (canvas.dataset.quality !== quality) canvas.dataset.quality = quality
   }
   function resize() {
-    aimLayer?.invalidate()
     const { density: limit, pixels } = profiles[quality]
     const density = Math.max(devicePixelRatio, scene.mode === 'hdr' ? 1.5 : 1)
     scene.resize(innerWidth, innerHeight, Math.min(density, limit, Math.sqrt(pixels / (innerWidth * innerHeight))))
     redraw = true
   }
   canvas.addEventListener('webglcontextrestored', () => {
-    aimLayer?.invalidate()
     redraw = true
   })
   await setQuality(initialQuality)
@@ -238,8 +234,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       camera.setViewOffset(aspect, 1, state.panX * aspect * zoom, state.panY * zoom, aspect, 1)
     } else if (camera.view?.enabled) camera.clearViewOffset()
     else camera.updateProjectionMatrix()
-    const layer = mode !== 1 && state.showCue ? aimLayer : null
-    if (!layer) aimLayer?.invalidate()
+    let ballsMoved = false
     for (let i = 0; i < balls.length; i++) {
       const o = balls[i],
         pos = uniforms.uBalls.value[i]
@@ -249,8 +244,9 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
       const y = f === 1 ? -3 : R - 0.17 * f * f
       // Potted balls can retain spin in the simulation. Once hidden, they
       // no longer rotate or cast a shadow on the table.
-      if (pos.x !== x || pos.z !== z || pos.y !== y || (!o.down && o.s)) {
-        layer?.invalidate()
+      const moved = pos.x !== x || pos.z !== z || pos.y !== y
+      if (moved || (!o.down && o.s)) {
+        ballsMoved ||= moved
         pos.set(x, y, z)
         model.updateTransform(
           parts[i],
@@ -258,17 +254,15 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
         )
       }
     }
+    if (patches && ballsMoved) scene.moved()
     const back = R * Math.sqrt(1 - tip.x ** 2 - tip.y ** 2) + pull
     const x = a.x - dx * back - dz * tip.x * R,
       z = a.z - dz * back + dx * tip.x * R
     const y = state.showCue ? R * (1 + tip.y) : -4
     matrix.makeRotationFromEuler(new T.Euler(-0.085, -angle, 0, 'YXZ')).setPosition(x, y, z)
-    if (!layer) model.updateTransform(cue, matrix)
+    model.updateTransform(cue, matrix)
     uniforms.uStick.value.set(x, z, state.showCue ? -dx : 0, state.showCue ? -dz : 0)
     const { zone, shot } = state
-    if (shot !== lastShot || zone !== lastZone) layer?.invalidate()
-    lastShot = shot
-    lastZone = zone
     if (shot) {
       const target = state.target
       uniforms.uMark.value.set(target.x, target.z, shot.pocket.x, shot.pocket.z)
@@ -286,7 +280,8 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
         })
       }
     }
-    render(t, layer)
+    patches?.prepare(scene, state, uniforms.uStick.value, ballsMoved)
+    render(t)
     idleSamples = scene.mode === 'hdr' && mode !== 2 ? 10 : 0
   }
   function idle(t) {
@@ -300,7 +295,6 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     }
   }
   function setCloth(rgb) {
-    aimLayer?.invalidate()
     uniforms.uCloth.value.fromArray(rgb)
     scene.reset()
     redraw = true

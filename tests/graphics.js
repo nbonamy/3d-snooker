@@ -68,8 +68,7 @@ try {
   const passes = { high: await draw(1) }
   assert.ok(passes.high > 0)
   assert.ok(requests.some(url => url.includes('/flames')))
-  // This break pots a red with residual sidespin. Its hidden rotation
-  // shouldn't make subsequent aiming frames redraw the room.
+  // Repeat the aiming checks after a break pots a red with residual spin.
   await page.locator('#power').fill('75')
   await open()
   await pick('medium')
@@ -83,6 +82,7 @@ try {
   assert.ok(passes.medium > 0, 'A change to power must redraw the cue')
   await page.keyboard.press('ArrowDown')
   await open()
+  await click('difficulty [value=easy]')
   await pick('low')
   const low = await dimensions()
   assert.ok(low[0] < medium[0] && low[1] < medium[1])
@@ -90,19 +90,32 @@ try {
   assert.equal(low[2], 'basic')
   assert.equal(await draw(60), 0, 'Low still redraws an idle table')
   await capture('low')
-  // Count submitted geometry instead of relying on the test GPU's speed.
-  // Fixed views should move the cue and guides without resubmitting the room.
+  await page.keyboard.press('Backquote')
+  await page.waitForFunction(() => document.querySelector('[data-engine-fps]')?.textContent === '0 FPS',
+    null, { polling: 50, timeout: 3000 })
+  await page.keyboard.press('Backquote')
+  assert.equal(await page.locator('[data-engine-fps]').count(), 0)
+  // Warm up the fixed view, then measure a change of aim. Only the cue
+  // camera moves with the player's aim and needs to draw the entire room.
   async function checkAim(mode) {
     await page.keyboard.press('ArrowLeft')
-    const triangles = await page.evaluate(() => {
-      window.triangles = 0
-      window.framesDrawn(1)
-      return window.triangles
-    })
-    const budget = mode === 'cue' ? 100000 : 1000
-    assert.ok(triangles > 0 && triangles < budget, mode + ' drew ' + triangles + ' triangles while aiming')
-    await page.keyboard.press('ArrowRight')
     await draw(1)
+    await page.keyboard.press('ArrowRight')
+    const { draws, triangles, active } = await page.evaluate(() => {
+      window.triangles = 0
+      const draws = window.framesDrawn(1)
+      const gl = document.querySelector('canvas').getContext('webgl2')
+      const program = gl.getParameter(gl.CURRENT_PROGRAM)
+      const active = ['uCloth', 'uGuide', 'uPaint[0]', 'uFire'].filter(name => gl.getUniformLocation(program, name))
+      return { draws, triangles: window.triangles, active }
+    })
+    if (mode === 'cue') {
+      assert.equal(draws, 1, mode + ' must use one basic scene pass')
+      assert.deepEqual(active, ['uCloth', 'uGuide'], mode + ' needs cloth and guides without ball reflections or flames')
+    }
+    const budget = mode === 'cue' ? 60000 : 1000
+    assert.ok(triangles > 0 && triangles < budget, mode + ' drew ' + triangles + ' triangles while aiming')
+    console.log('Low aim', mode, { draws, triangles })
   }
   for (const mode of ['table', 'cue', 'overhead']) {
     if (mode !== 'table') await click('camera')
@@ -136,8 +149,20 @@ try {
     return { cue, line, trails, spill }
   })
   assert.ok(movement.cue > 150 && movement.line > 150, 'Stale cue or guide ' + JSON.stringify(movement))
-  assert.equal(movement.spill, 0, 'Shadow patch extended the cloth past the rail')
+  assert.equal(movement.spill, 0, 'Cloth extended past the rail')
   assert.ok(movement.trails < 10, 'Previous aim left a trail')
+  // A cloth change must refresh the whole bed, even away from the guide.
+  await open()
+  await click('cloth [value=blue]')
+  await click('doneOptions')
+  const [red, green, blue] = await page.evaluate(() => {
+    window.framesDrawn(1)
+    const canvas = document.querySelector('canvas'), gl = canvas.getContext('webgl2')
+    const pixel = new Uint8Array(4)
+    gl.readPixels(canvas.width / 2, canvas.height / 3, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+    return [...pixel]
+  })
+  assert.ok(blue > green && green > red, 'Stale cloth after changing colour on Low')
   await click('camera')
   await draw(1)
   await page.keyboard.press('ArrowUp')
@@ -147,9 +172,17 @@ try {
   await page.keyboard.press('ArrowDown')
   assert.equal(await page.inputValue('#power'), '75')
   await click('shoot')
-  await page.evaluate(() => {
-    for (let i = 0; i < 80 && document.querySelector('#shoot').disabled; i++) window.framesDrawn(1, 450)
+  const rolling = await page.evaluate(() => {
+    const counts = []
+    const shoot = document.querySelector('#shoot')
+    for (let i = 0; i < 80 && shoot.disabled; i++) {
+      window.triangles = 0
+      window.framesDrawn(1, 450)
+      if (shoot.disabled) counts.push(window.triangles)
+    }
+    return counts
   })
+  assert.ok(rolling.length > 1 && rolling.every(n => n > 1000 && n < 60000), 'Low must draw the full moving table')
   assert.equal(await page.innerText('#s1'), '1')
   await checkAim('after pot')
   await open()

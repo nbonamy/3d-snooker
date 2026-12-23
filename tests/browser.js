@@ -92,6 +92,7 @@ try {
   assert.equal(await page.textContent('#percent'), '70%')
   await page.click('#shoot')
   await page.waitForSelector('#shoot:disabled')
+  await page.keyboard.press('Backquote')
   const fps = await page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -108,6 +109,10 @@ try {
       }),
   )
   console.log('Break at 1280 × 800, frames/s', fps)
+  const counter = page.locator('[data-engine-fps]')
+  assert.match(await counter.innerText({ timeout: 2000 }), /^[1-9]\d* FPS$/)
+  await page.keyboard.press('Backquote')
+  assert.equal(await counter.count(), 0)
   await shot('impact')
   await page.waitForSelector('#shoot:enabled', { timeout: 90000 })
   await shot('scored')

@@ -1,4 +1,7 @@
-uniform vec3 uBalls[22],uPaint[22];
+uniform vec3 uBalls[22];
+#ifndef SNOOKER_LOW
+uniform vec3 uPaint[22];
+#endif
 uniform vec4 uStick,uMark;
 uniform vec3 uZone,uLine,uCloth;
 uniform sampler2D uBaize;
@@ -22,10 +25,14 @@ float stroke(float d,float w,float aa){return 1.-smoothstep(w-aa,w+aa,abs(d));}
 float wool(vec3 p,vec3 eye,bool bed){
   vec2 q=p.xz;
   if(!bed)q=abs(p.x)-.889>abs(p.z)-1.7845?vec2(abs(p.x)-p.y,p.z):vec2(abs(p.z)-p.y,p.x);
+#ifdef SNOOKER_LOW
+  return 1.035+.56*(texture(uBaize,q*1.6).r-.5);
+#else
   float fine=texture(uBaize,q*vec2(4.15,3.8)).r-.5;
   float tufts=texture(uBaize,mat2(1.54,.21,-.21,1.54)*q+.36).r-.5;
   float pile=texture(uBaize,mat2(.31,-.18,.18,.31)*q+.73).r-.5;
   return 1.035+.59*fine+.31*tufts+.11*pile+.022*eye.z;
+#endif
 }
 float lineTo(vec2 a,vec2 b,vec2 p,float w,float aa){
   vec2 v=b-a;
@@ -61,7 +68,11 @@ vec3 guide(vec2 p,vec3 col,float aa){
   col=mix(col,uLine.y<0.?vec3(1.,.34,.15):vec3(1.,.97,.78),mask);
   return stopMarker(col,stopDist,aa);
 }
-float occlusion(vec2 p){
+float occlusion(vec3 point,vec3 n){
+  vec2 p=point.xz;
+#ifdef SNOOKER_LOW
+  float shade=contactVisibility(point,n);
+#else
   float shade=1.;
   for(int i=0;i<22;i++){
     vec2 delta=p-uBalls[i].xz;
@@ -77,6 +88,7 @@ float occlusion(vec2 p){
       shade*=max(.05,(1.-.255*lobes)*(1.-.98*exp(-dd*3250.))*(1.-.23*exp(-dd*480.)));
     }
   }
+#endif
   if(!uBackdrop && dot(uStick.zw,uStick.zw)>.5){
     // The light spreads along the cue as well as across it. Centre each
     // penumbra on the projected end of the tilted shaft.
@@ -92,12 +104,19 @@ float occlusion(vec2 p){
   return shade;
 }
 vec3 lacquer(vec3 p,vec3 n,vec3 eye,vec3 base,float pool){
-  vec3 ray=reflect(-eye,n);
   float facing=max(0.,dot(n,eye));
   float rim=pow(1.-min(facing,1.),4.);
   // Keep the underside in contact shadow. Bright louvres and the high
   // windows dominate the reflection even on the black.
   vec3 lit=base*(.009+1.15*smoothstep(-.89,.71,n.y)+.11*max(0.,dot(n,normalize(vec3(-.6,.6,.35)))));
+#ifdef SNOOKER_LOW
+  // One soft highlight keeps the black readable without tracing rays
+  // against the other balls, the light panels or the windows.
+  vec3 offset=n-normalize(eye+vec3(-.14,1.,.12));
+  float gloss=max(abs(offset.x),.68*length(offset.yz));
+  vec3 env=vec3(.006+.016*max(n.y,0.)+2.25*(1.-smoothstep(.055,.135,gloss)));
+#else
+  vec3 ray=reflect(-eye,n);
   vec3 env=vec3(.001,.0016,.0012)*max(0.,ray.y+.8);
   if(ray.y>0.){
     vec2 lamp=p.xz+ray.xz*(1.34-p.y)/ray.y;
@@ -127,6 +146,7 @@ vec3 lacquer(vec3 p,vec3 n,vec3 eye,vec3 base,float pool){
       }
     }
   }
+#endif
   float foot=smoothstep(-1.,.04,n.y);
   float ivory=smoothstep(.72,.85,min(base.r,min(base.g,base.b)));
   // Broad diffuse bounce on ivory, fading into the point of contact.
@@ -134,6 +154,7 @@ vec3 lacquer(vec3 p,vec3 n,vec3 eye,vec3 base,float pool){
   bounce*=.48+.52*smoothstep(-1.,-.66,n.y);
   return pool*(lit*(.74+.26*foot)+base*bounce*(1.-foot)+env*(.54+rim*1.1)+rim*.012*foot);
 }
+#ifndef SNOOKER_LOW
 // Both hearths face the table. Work in metres from the centre of the fuel bed.
 uniform sampler2D uFire;
 uniform bool uFlames;
@@ -190,6 +211,7 @@ vec3 hearth(vec3 p,vec3 eye){
   }
   return radiance;
 }
+#endif
 
 bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out vec3 rgb){
   vec2 at=abs(p.xz);
@@ -208,7 +230,6 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
   if(pass!=2)
 #endif
   if(!table && p.y>-.84 && id!=13. && any(greaterThan(nearSide,vec2(2.28,2.93))))discard;
-  vec3 ray=reflect(-eye,n);
   float pool=max(.12,1.12-.54*pow(at.x/.95,2.)-.41*pow(at.y/1.82,4.));
   float aa=clamp(length(fwidth(p.xz))*.45,.00015,.018);
   float grit=grain(gl_FragCoord.xy);
@@ -250,7 +271,7 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
       tint=mix(tint,vec3(.78,.89,.73),.64*stroke(mark,.0013,aa));
       float spot=min(min(abs(p.z+.89225),abs(p.z+1.4605)),abs(p.z));
       tint*=1.-.83*stroke(length(vec2(p.x,spot)),.004,aa);
-      ambient*=occlusion(p.xz);
+      ambient*=occlusion(p,n);
     }
 #ifdef SURFACE_HDR
     vec3 fill=indirectLight(p+n*.11,atlasUV);
@@ -290,6 +311,37 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
 #endif
     return true;
   }
+#ifdef SNOOKER_LOW
+  // One diffuse light per surface. Skip the procedural finishes, glossy
+  // room lighting, flame atlas, sparks and volumetric lamp halos.
+  if(id==22.)rgb=vec3(.0015,.0011,.001)+uCloth*.114*smoothstep(-.008,0.,p.y);
+  else if(table||id==13.){
+    float light=max(pool,.56)*(.16+.76*max(n.y,0.));
+    if(id==7.){
+      vec2 grainDir=at.x-.889>at.y-1.7845?p.zx:p.xz;
+      light*=.82+.36*texture(uBaize,grainDir*vec2(.065,1.3)).r;
+    }
+    if(id==16.)light*=.32+.68*smoothstep(-.05,.044,p.y);
+    if(id==23.||id==3.)light*=1.38;
+    if(p.y<-.05)light*=.24;
+    rgb=albedo*(vec3(.025,.024,.03)+vec3(1.,.94,.83)*light);
+  }else{
+    vec3 loc=vec3(at.x,p.y,at.y);
+    vec3 delta=(at.y-at.x>.5?vec3(1.55,.52,3.55):vec3(2.88,.52,1.98))-loc;
+    float power=.31/(.064+dot(delta,delta));
+    float facing=max(0.,dot(normalize(delta),n*vec3(sign(p.x),1.,sign(p.z))));
+    float shade=.42+.4*smoothstep(.02,.46,min(2.33-at.x,2.95-at.y));
+    vec3 light=vec3(.045,.033,.031)+vec3(1.,.532,.224)*power*(.16+.84*facing);
+    if(id==10.){
+      vec2 cell=abs(fract(vec2(p.x+p.z,p.x-p.z)*4.)-.5);
+      float motif=stroke(cell.x+cell.y-.45,.027,.02);
+      light*=.63+.27*motif+.32*grit;
+    }
+    rgb=albedo*light*shade;
+    if(id==11.)rgb=vec3(.006,.002,.001)+vec3(.115,.021,.003)*max(0.,1.-3.*p.x*p.x-2.*abs(p.y+.58));
+  }
+  return true;
+#else
   if(id==11.){
     rgb=hearth(p,eye);
 #ifdef SURFACE_HDR
@@ -376,6 +428,7 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
   rgb=albedo*indirectLight(p+n*.06,atlasUV)+fixtureLight(p,n,eye,albedo,vec3(.035),.5);
   return true;
 #else
+  vec3 ray=reflect(-eye,n);
   vec3 light=vec3(.018,.021,.029);
   float shine=0.;
   if(table||id==13.){
@@ -414,5 +467,6 @@ bool shadeSurface(float id, vec3 p, vec3 n, vec3 eye, vec3 albedo, vec2 uv, out 
     }
   }
   return true;
+#endif
 #endif
 }

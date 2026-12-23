@@ -3,7 +3,6 @@ import { atlasSize } from './lighting.js'
 import { L, W, R, rails, pockets } from './physics.js'
 
 const pi = Math.PI
-export const slate = { halfWidth: W + 0.085, halfLength: L + 0.085 }
 const wood = [0.24, 0.058, 0.021, 7],
   ebony = [0.036, 0.013, 0.008, 7],
   brass = [0.81, 0.475, 0.174, 3],
@@ -73,7 +72,11 @@ function pocketIron(b, side, r, low) {
 }
 
 function table(b, low) {
-  b.box(0, -0.021, 0, 2 * slate.halfWidth, 0.042, 2 * slate.halfLength, [0.008, 0.313, 0.105, 2], 14)
+  const bed = [0.008, 0.313, 0.105, 2]
+  // No lightmap or view beneath the table on Low. Shade just the top face.
+  const width = 2 * (W + 0.085), length = 2 * (L + 0.085)
+  if (low) b.patch(1, 1, (u, v) => [(u - 0.5) * width, 0, (0.5 - v) * length], bed)
+  else b.box(0, -0.021, 0, width, 0.042, length, bed, 14)
   // Sweep a rounded cushion section along the same noses as the solver.
   for (const path of rails) {
     const long = path[0][0] * path.at(-1)[0] > 0
@@ -135,6 +138,7 @@ function table(b, low) {
           b.round(x + end * (reach - 0.01) / 2, -0.009, 0.011, reach + 0.01, 0.09, 0.059, 0.006, ebony)
           const width = middle ? 0.079 : 0.05
           b.round(x + end * (reach - 0.028) / 2, 0.034, 0.039 - width / 2, reach + 0.028, 0.013, width, 0.004, agedBrass)
+          if (low) continue
           for (const z of [middle ? -0.025 : -0.003, 0.025]) {
             const bolt = x - end * 0.016
             b.cyl(bolt, 0.0405, z, 0.004, 0.0006, ebony)
@@ -155,8 +159,10 @@ function table(b, low) {
     const side = z === 0
     b.group(x, 0, z, Math.atan2(Math.sign(x), Math.sign(z)), () => {
       pocketIron(b, side, r, low)
+      // The lined well is visible from above. Skip the net below it on Low.
+      if (low) return
       for (const s of [-1, 1]) {
-        for (let j = 0; j < 12; j += low ? 2 : 1) {
+        for (let j = 0; j < 12; j++) {
           const pt = (t, h, r) => [r * Math.sin(t), h, r * Math.cos(t)]
           const t = (j * pi) / 6
           b.tube(
@@ -169,7 +175,7 @@ function table(b, low) {
             0.0024,
             [0.72, 0.59, 0.395, 18],
             false,
-            low ? 4 : 10,
+            10,
           )
         }
       }
@@ -282,9 +288,9 @@ function banquette(b, low) {
   b.round(0, -0.226, -0.241, 1.4, 0.735, 0.15, 0.07, leather)
   for (const s of [-1, 1]) {
     b.round(0.648 * s, -0.376, 0, 0.173, 0.522, 0.718, 0.084, leather)
-    b.rod([0.646 * s, -0.139, -0.308], [0.646 * s, -0.139, 0.34], 0.113, leather, 0.104, 32)
+    b.rod([0.646 * s, -0.139, -0.308], [0.646 * s, -0.139, 0.34], 0.113, leather, 0.104, low ? 12 : 32)
     if (!low) b.ring(0.646 * s, -0.139, 0.346, 0.099, 0.0035, piping, [0, 0, 0])
-    b.oval(0.646 * s, -0.139, 0.341, 0.099, 0.099, 0.03, leather)
+    b.oval(0.646 * s, -0.139, 0.341, 0.099, 0.099, 0.03, leather, null, low ? 10 : 16)
     b.cyl(0.55 * s, -0.78, 0.245, 0.046, 0.14, wood)
     if (!low) b.ring(0.55 * s, -0.792, 0.245, 0.048, 0.005, brass)
   }
@@ -292,7 +298,7 @@ function banquette(b, low) {
     // Two crossing seams pull the hide inward at each button.
     b.patch(
       low ? 36 : 144,
-      low ? 12 : 56,
+      low ? 8 : 56,
       (u, v) => {
         const x = u * 1.19 - 0.595,
           y = v * 0.416 - 0.299
@@ -335,12 +341,16 @@ function banquette(b, low) {
 }
 
 function room(b, low) {
-  b.box(0, -0.89, 0, 7, 0.08, 9, [0.16, 0.038, 0.03, 10], 14)
-  b.box(0, 2.46, 0, 6.4, 0.12, 7.8, [0.09, 0.076, 0.058, 20], 6)
-  // Include the diffusers in the reflection probe without blocking the overhead camera.
-  b.detail(() => {
-    for (const z of [-1.12, 0, 1.12]) b.box(0, 1.37, z, 0.69, 0.031, 0.78, [2.8, 2.68, 2.4, 21])
-  })
+  const carpet = [0.16, 0.038, 0.03, 10]
+  if (low) b.patch(1, 1, (u, v) => [(u - 0.5) * 7, -0.85, (0.5 - v) * 9], carpet)
+  else {
+    b.box(0, -0.89, 0, 7, 0.08, 9, carpet, 14)
+    // The ceiling and diffusers are only visible to the reflection probe.
+    b.box(0, 2.46, 0, 6.4, 0.12, 7.8, [0.09, 0.076, 0.058, 20], 6)
+    b.detail(() => {
+      for (const z of [-1.12, 0, 1.12]) b.box(0, 1.37, z, 0.69, 0.031, 0.78, [2.8, 2.68, 2.4, 21])
+    })
+  }
   for (let i = 0; i < 4; i++) {
     const side = i % 2,
       depth = side ? 3.18 : 3.85,
@@ -418,7 +428,7 @@ export function buildModel(parts, cue, low = false) {
   return b.finish()
 }
 
-export function addCue(b) {
+function addCue(b) {
   b.rod([0, 0, 0], [0, 0, 0.004], 0.0045, [0.09, 0.16, 0.28, 18])
   b.rod([0, 0, 0.004], [0, 0, 0.014], 0.0047, [0.81, 0.46, 0.14, 13])
   b.rod([0, 0, 0.014], [0, 0, 1.02], 0.0047, [...maple.slice(0, 3), 13], 0.011, 24)

@@ -7,9 +7,10 @@ import { pockets, W, L } from '../src/physics.js'
 const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-  await page.addInitScript(() => {
+  await page.addInitScript(quality => {
+    localStorage.setItem('snooker.options', JSON.stringify({ quality }))
     window.requestAnimationFrame = (fn) => { window.tick = fn }
-  })
+  }, process.env.QUALITY ?? 'high')
   await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
   await page.waitForSelector('#shoot:enabled')
   const result = await page.evaluate(({ pockets, W, L }) => {
@@ -35,6 +36,10 @@ try {
     for (let i = 0; i < 16; i++) render()
     const samples = { brass: [], marker: [], baulk: [] }
     for (let i = 0; i < 32; i++) {
+      // Low is idle between inputs. Keep the table rendering while we
+      // measure the stationary lines during fine changes to the aim.
+      if (canvas.dataset.quality === 'low')
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: i % 2 ? 'ArrowLeft' : 'ArrowRight' }))
       render()
       samples.brass.push(strip(209, 119, 300, 11))
       samples.marker.push(strip(306, 131, 6, 6))

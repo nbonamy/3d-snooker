@@ -25,12 +25,48 @@ try {
     const { rack } = await import('/src/physics.js')
     const balls = rack()
     const canvas = document.querySelector('canvas')
-    const view = await makeView(canvas, balls)
+    const view = await makeView(canvas, balls, 'low')
+    // Both cached and full draws must go through the public engine API.
+    // Aiming alone should never regenerate the ball contact map.
+    const low = view.scene
+    const { render, moved } = low
+    const gl = canvas.getContext('webgl2')
+    const draw = gl.drawElements
+    let frames = 0, contacts = 0, triangles = 0, inside = false
+    low.render = (...args) => {
+      frames++
+      triangles = 0
+      inside = true
+      try { return render(...args) }
+      finally { inside = false }
+    }
+    gl.drawElements = function (mode, count, ...args) {
+      if (!inside) throw Error('Draw outside scene.render()')
+      triangles += count / 3
+      return draw.call(this, mode, count, ...args)
+    }
+    low.moved = () => { contacts++; return moved() }
+    const state = {
+      balls, angle: 0, mode: 0, yaw: 0, pitch: 0, cueHeight: 0.28, zoom: 1,
+      tip: { x: 0, y: 0 }, pull: 0.06, showCue: true,
+    }
+    for (state.mode of [0, 1, 2]) {
+      for (state.angle of [0, 0.1, 0.2]) view.draw(state, 0)
+      const cached = low.setStaticCache && state.mode !== 1
+      if (triangles === 0 || (triangles < 1000) !== !!cached) throw Error(`Unexpected aim cost in mode ${state.mode}`)
+    }
+    view.idle(1)
+    state.showCue = false
+    balls[0].x += 0.1
+    view.draw(state, 2)
+    balls[0].x -= 0.1
+    gl.drawElements = draw
+    if (frames !== 10 || contacts !== 2) throw Error(`Low rendered ${frames} frames and refreshed shadows ${contacts} times`)
+    await view.setQuality('high')
     const { scene } = view
     const { camera, uniforms: u } = scene
     if (scene.mode !== 'hdr') throw Error('HDR lighting tests need the local shader-capable engine')
     view.draw({ balls, angle: 0.63, mode: 1, cueHeight: 0.28, zoom: 1, tip: { x: 0, y: 0 }, pull: 0.06, showCue: true }, 0)
-    const gl = canvas.getContext('webgl2')
     const device = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)
     const lamps = u.fixtureColor.value.slice(firstSconce).map((v) => v.clone())
     function capture(bounce, sconces) {
