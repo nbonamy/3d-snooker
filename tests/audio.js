@@ -1,10 +1,11 @@
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 
-// Meter the final Web Audio signal in Chromium, including the mute control.
+// Meter the final Web Audio signal, including the mute control.
 // Testing virtual time would skip the part where the samples actually play.
-const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] })
+const browser = process.env.WEBKIT === '1' ? await webkit.launch() :
+  await chromium.launch({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   const errors = []
@@ -27,6 +28,7 @@ try {
     const start = AudioBufferSourceNode.prototype.start
     window.eventsPlayed = []
     AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+      window.bank ??= this.buffer
       window.eventsPlayed.push({ time: when, slot: offset / 0.25 })
       return start.call(this, when, offset, duration)
     }
@@ -43,7 +45,15 @@ try {
     }
     const impact = (min, max) => window.eventsPlayed.find(e => e.slot >= min && e.slot <= max).time
     const cue = impact(0, 2), hit = impact(3, 6), rail = impact(7, 9), pot = impact(10, 11)
+    // At a power threshold the gain barely changes. Compare the energy
+    // of adjacent cue samples, since the same peak can hide a weak strike.
+    const pcm = window.bank.getChannelData(0), length = window.bank.sampleRate / 4
+    const cueDb = [0, 1, 2].map(i => {
+      const samples = pcm.subarray(i * length, (i + 1) * length)
+      return 10 * Math.log10(samples.reduce((sum, x) => sum + x * x, 0) / length)
+    })
     return {
+      cueDb,
       cue: peak(cue, cue + 0.1),
       roll: peak(cue + 0.24, hit - 0.04),
       pack: peak(hit, hit + 0.12),
@@ -55,8 +65,11 @@ try {
     }
   })
   console.log(result)
-  for (const kind of ['cue', 'pack', 'rail', 'pot']) assert.ok(result[kind] > 0.02, 'Missing ' + kind)
-  assert.ok(result.rail < result.cue * 0.075, 'Rail too loud')
+  for (const i of [1, 2])
+    assert.ok(Math.abs(result.cueDb[i] - result.cueDb[i - 1]) < 1.5, 'Abrupt change in cue loudness')
+  for (const kind of ['cue', 'pack', 'pot']) assert.ok(result[kind] > 0.02, 'Missing ' + kind)
+  assert.ok(result.rail > result.roll * 1.5, 'Rail lost in the roll')
+  assert.ok(result.rail < result.cue * 0.034, 'Rail too loud')
   assert.ok(result.pot < result.cue * 0.25, 'Pocket too loud')
   assert.ok(result.maximum < 1, 'Break clips')
   assert.ok(result.roll > 0 && result.roll < result.cue / 50, 'Roll should be faint')

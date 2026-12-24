@@ -55,7 +55,9 @@ export function sound(kind, speed, ball, camera, fullness = 1, delay = 0) {
   let sample, level
   if (kind === 'cue') {
     sample = speed < 1.4 ? 0 : speed < 4.5 ? 1 : 2
-    level = 0.72 * strength
+    // Let the stroke build all the way to a full centre hit (8 m/s).
+    // The impact curve used for balls and cushions tops out at 60% power.
+    level = 0.76 * (speed / 8) ** 0.43
   } else if (kind === 'hit') {
     // Thin cuts have a brighter attack. Keep tightly packed contacts on
     // a break from stacking at full volume within a single audio block.
@@ -67,7 +69,7 @@ export function sound(kind, speed, ball, camera, fullness = 1, delay = 0) {
   } else if (kind === 'rail') {
     const jaw = pockets.some(p => Math.hypot(p.x - ball.x, p.z - ball.z) < 0.16)
     sample = jaw ? 9 : speed < 1.8 ? 7 : 8
-    level = (jaw ? 0.103 : 0.053) * strength
+    level = (jaw ? 0.073 : 0.038) * strength
   } else {
     // A ball still falls into the net even when it barely reaches the lip.
     sample = speed < 1.1 ? 10 : 11
