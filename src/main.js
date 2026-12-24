@@ -6,7 +6,7 @@ import { Drill } from './drills.js'
 import { Replay, showReplays, rememberShot, readReplayLink, setReplayLink, copyReplayLink } from './replay.js'
 import { recordBreak, showLibrary } from './practice.js'
 import { ballColours } from './tablePreview.js'
-import { rolling, setMuted, sound, unlock } from './audio.js'
+import { setMuted, sound, unlock } from './audio.js'
 import { Match } from './match.js'
 import { setupLobby, playerName, updateMatch } from './lobby.js'
 import { Opponent } from './opponent.js'
@@ -198,9 +198,6 @@ document.addEventListener('pointerdown', e => {
   if (!picker.hidden && !$('spin').contains(e.target)) showPicker(false)
 }, true)
 power.oninput = update
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) rolling(null)
-})
 function shoot() {
   if (!ready()) return
   if (!muted) unlock()
@@ -386,7 +383,6 @@ function endComputerFrame() {
   play.finish()
   opponent.stop()
   if (sim) state.mode = previousMode
-  rolling(null)
   toast('')
   stroke = sim = drag = null
   update()
@@ -472,7 +468,6 @@ function receivePosition(position, shot) {
   showPicker(false)
   if (sim) state.mode = previousMode
   sim = stroke = drag = lastAim = null
-  rolling(null)
   frame = position
   const { result } = match.current
   if (frame.winner !== null) {
@@ -515,7 +510,6 @@ function leaveMatch(reason) {
   dialog.close()
   $('frameOver').close()
   if (offline) {
-    rolling(null)
     restoreTable(offline)
     saved = offline.saved
     offline = sim = stroke = drag = null
@@ -652,7 +646,6 @@ $('restart').onclick = () => {
   if (opponent) return leaveMatch('computer')
   if (match) return match.leave()
   if (saved) return resume()
-  rolling(null)
   play.quit()
   play.start('pass-and-play')
   frame = new Frame()
@@ -786,7 +779,6 @@ function advanceMotion(time) {
     if (phase >= 1) release()
   } else if (sim) {
     sim.advance(dt)
-    if (!muted && !document.hidden) rolling(frame.balls, view.scene.camera)
     if (sim.done && sim.pots.every((b) => now - b.fall > 0.24)) finish()
   } else if (opponent?.input && opponent.lineUp(dt, state, applyInput)) {
     stroke = { elapsed: 0 }
@@ -798,7 +790,6 @@ function animate(ms) {
   const menuOpen = modalOpen()
   if ((menuOpen && !match?.current && state.balls) || (match?.current && match.paused) || (opponent && document.hidden)) {
     last = ms / 1000
-    rolling(null)
     return view.idle(last)
   }
   if (!sim && !stroke && !dirty && !opponent?.input) {

@@ -41,7 +41,7 @@ try {
   await page.waitForSelector('#shoot:enabled', { timeout: 20000 })
   const result = await page.evaluate(() => {
     function peak(from, to) {
-      return Math.max(0, ...window.levels.filter(l => l.time >= from && l.time <= to).map(l => l.peak))
+      return Math.max(...window.levels.filter(l => l.time >= from && l.time <= to).map(l => l.peak))
     }
     const impact = (min, max) => window.eventsPlayed.find(e => e.slot >= min && e.slot <= max).time
     const cue = impact(0, 2), hit = impact(3, 6), rail = impact(7, 9), pot = impact(10, 11)
@@ -55,7 +55,8 @@ try {
     return {
       cueDb,
       cue: peak(cue, cue + 0.1),
-      roll: peak(cue + 0.24, hit - 0.04),
+      // Allow the 250 ms cue sample and analyser window to clear.
+      travel: peak(cue + 0.32, hit - 0.04),
       pack: peak(hit, hit + 0.12),
       rail: peak(rail, rail + 0.13),
       // The next ball contact is about 75 ms after the pocket drop.
@@ -68,11 +69,11 @@ try {
   for (const i of [1, 2])
     assert.ok(Math.abs(result.cueDb[i] - result.cueDb[i - 1]) < 1.5, 'Abrupt change in cue loudness')
   for (const kind of ['cue', 'pack', 'pot']) assert.ok(result[kind] > 0.02, 'Missing ' + kind)
-  assert.ok(result.rail > result.roll * 1.5, 'Rail lost in the roll')
-  assert.ok(result.rail < result.cue * 0.034, 'Rail too loud')
+  assert.ok(result.rail > 0.01, 'Missing rail')
+  assert.ok(result.rail < result.cue * 0.024, 'Rail too loud')
   assert.ok(result.pot < result.cue * 0.25, 'Pocket too loud')
   assert.ok(result.maximum < 1, 'Break clips')
-  assert.ok(result.roll > 0 && result.roll < result.cue / 50, 'Roll should be faint')
+  assert.equal(result.travel, 0, 'Ball travel should be silent between impacts')
   assert.equal(result.idle, 0)
   await page.click('#practice')
   await page.click('#drill-mix')
