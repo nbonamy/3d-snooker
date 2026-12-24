@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
@@ -23,7 +24,7 @@ page.on('response', (r) => {
 await mkdir('.check', { recursive: true })
 const shot = async (label) => page.screenshot({ path: '.check/' + label + '.jpg', quality: 96 })
 try {
-  await page.goto(url)
+  await openGame(page, url)
   await page.waitForSelector('#shoot:enabled')
   await page.evaluate(() => document.fonts.ready)
   await page.waitForSelector('canvas[data-renderer]')

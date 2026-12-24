@@ -1,4 +1,5 @@
 import { chromium, webkit } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
@@ -13,6 +14,8 @@ try {
   const host = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   const guest = await guestBrowser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   const pages = [host, guest]
+  const plays = page => page.evaluate(() => window.plays.flatMap(p => p.calls))
+  const online = { mode: 'online', multiplayer: true }
   const painted = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   async function snap(page, name) {
     await painted(page)
@@ -51,7 +54,7 @@ try {
       }
     })
   }
-  await host.goto(site)
+  await openGame(host, site)
   await host.waitForSelector('#shoot:enabled')
   await host.locator('#power').fill('47')
   await snap(host, 'start')
@@ -70,14 +73,16 @@ try {
   await click(host, 'copyInvite')
   const invite = await host.evaluate(() => window.copied)
   assert.equal(invite, site + '?room=' + code)
-  await guest.goto(invite)
+  await openGame(guest, invite)
   await guest.waitForSelector('#lobby')
   assert.equal(await guest.inputValue('#inviteCode'), code)
   await guest.fill('#initials', 'max')
   await snap(guest, 'invite')
+  for (const page of pages) assert.deepEqual(await plays(page), [], 'Waiting in the lobby counted as play')
   await click(guest, 'joinRoom')
   await waitTurn(host, 'Your turn')
   await waitTurn(guest, 'ACE to play')
+  for (const page of pages) assert.deepEqual(await plays(page), [online])
   const third = await browser.newPage()
   await third.goto(new URL('/api/multiplayer.js', site).href)
   const admission = await third.evaluate(async code => {
@@ -132,6 +137,7 @@ try {
   await waitTurn(guest, 'Your turn')
   await waitTurn(host, 'MAX to play')
   await score(['1','4','0','Red'])
+  for (const page of pages) assert.deepEqual(await plays(page), [online, 'pause', 'resume', 'pause', 'resume'])
   await host.evaluate(() => {
     window.suspendDrawing = true
     Object.defineProperty(document, 'hidden', { value: true, configurable: true })
@@ -169,6 +175,7 @@ try {
   for (const page of pages) await page.waitForSelector('#turn', { state: 'hidden' })
   assert.equal(await host.inputValue('#power'), '47')
   assert.ok(await host.isEnabled('#shoot'))
+  for (const page of pages) assert.deepEqual((await plays(page)).slice(5), ['finish', online, 'quit'])
   console.log('Concession, rematch, alternate break, leave and local frame restoration passed')
 
   // Start another room from a replay, join manually and check local preferences.

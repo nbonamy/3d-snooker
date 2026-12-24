@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium, webkit } from 'playwright'
+import { openGame } from './game-page.js'
 
 const site = process.env.SITE ?? 'http://127.0.0.1:4298/'
 const browser = process.env.WEBKIT === '1' ? await webkit.launch() :
@@ -10,7 +11,10 @@ try {
   page.setDefaultTimeout(20000)
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  page.on('request', r => { if (new URL(r.url()).pathname.includes('/api/')) errors.push(r.url()) })
+  page.on('request', r => {
+    const { pathname } = new URL(r.url())
+    if (pathname.startsWith('/api/') && pathname !== '/api/analytics.js') errors.push(r.url())
+  })
   await mkdir('.check/computer', { recursive: true })
   await page.addInitScript(quality => {
     localStorage.setItem('snooker.options', JSON.stringify({ quality, difficulty: 'hard' }))
@@ -46,7 +50,7 @@ try {
     el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)
   const turn = text => page.waitForFunction(t => document.querySelector('#turn').textContent === t, text)
   const score = () => page.evaluate(() => ['s1', 's2'].map(id => +document.getElementById(id).textContent))
-  await page.goto(site)
+  await openGame(page, site)
   await page.waitForSelector('#shoot:enabled')
   await page.evaluate(() => document.fonts.ready)
   await page.locator('#power').fill('47')
@@ -150,6 +154,7 @@ try {
   // Run full games via the public controls. Advance the display clock while
   // leaving the 600 Hz physics, computer decisions and scoring untouched.
   for (const name of (process.env.FULL ? ['Casual', 'Club', 'Expert'] : ['Expert'])) {
+    const previous = await page.evaluate(() => window.plays[0].calls.length)
     await click('menu')
     await click('menuComputer')
     await page.check('[name=opponent][value=' + name + ']')
@@ -183,6 +188,9 @@ try {
     assert.ok(result.computer > 0 && result.human > 0)
     assert.equal(await page.innerText('#matchTitle'), points[0] > points[1] ? 'You win' : name + ' wins')
     assert.equal(await page.textContent('#target'), 'Black')
+    assert.deepEqual(await page.evaluate(n => window.plays[0].calls.slice(n), previous), [
+      { mode: 'computer', multiplayer: false }, 'finish',
+    ])
     console.log(name, points.join('–'), result)
     await click('leaveRoom')
     await page.waitForSelector('#shoot:enabled')

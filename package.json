@@ -18,6 +18,7 @@
     "test:practice": "node tests/practice.js",
     "test:century": "node tests/century.js",
     "test:audio": "node tests/audio.js",
+    "test:analytics": "node tests/analytics.js",
     "test:menu": "node tests/menu.js",
     "test:online": "node tests/online.js",
     "test:spin": "node tests/spin.js",

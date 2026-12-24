@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 import { pockets, W, L } from '../src/physics.js'
 
@@ -13,7 +14,7 @@ try {
     localStorage.setItem('snooker.options', JSON.stringify({ quality }))
     window.requestAnimationFrame = (fn) => { window.tick = fn }
   }, process.env.QUALITY ?? 'high')
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   const result = await page.evaluate(({ pockets, W, L }) => {
     const canvas = document.querySelector('canvas')

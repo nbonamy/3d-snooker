@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
@@ -7,7 +8,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   await mkdir('.check', { recursive: true })
   const tap = id => page.locator('#' + id).tap({ timeout: 2500 })
@@ -63,7 +64,7 @@ try {
   console.log('Touch spin placement, drag, maximum offset, reopen and centre passed in both orientations')
 
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  await desktop.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(desktop)
   await desktop.waitForSelector('#shoot:enabled')
   const zoom = desktop.locator('#tipZoom')
   const picker = desktop.locator('#tipPicker')

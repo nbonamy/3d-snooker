@@ -1,4 +1,5 @@
 import { chromium, webkit } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
@@ -59,7 +60,7 @@ try {
     await click('doneOptions')
     await loaded(name)
   }
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   await draw(32)
   await open()

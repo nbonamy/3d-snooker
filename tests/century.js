@@ -3,6 +3,7 @@ import { century } from '../src/century.js'
 import { attempts } from './century-shots.js'
 import { maximumAttempts } from './maximum-shots.js'
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
@@ -20,7 +21,7 @@ try {
     })
   })
   await mkdir('.check', { recursive: true })
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   const click = id => page.locator('#' + id).click({ force: true })
   const text = id => page.innerText('#' + id)
@@ -131,6 +132,13 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('snooker.century.2019')), '2'.repeat(36))
   await click('exitReplay')
   assert.ok(await page.isVisible('#score'))
+  // The initial partial break and each complete break count once, including
+  // when the next position is loaded by hand after every shot.
+  const events = await page.evaluate(() => window.plays.flatMap(p => p.calls))
+  assert.deepEqual(events.filter(c => typeof c === 'object'),
+    Array(cases.size + 1).fill({ mode: 'challenge', multiplayer: false }))
+  assert.equal(events.filter(c => c === 'finish').length, cases.size + 1)
+  assert.ok(!events.includes('quit'))
   // Cycling once reveals which view was active when the replay opened.
   for (const next of ['Cue view', 'Overhead view', 'Table view']) {
     await click('replay')

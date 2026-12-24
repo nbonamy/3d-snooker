@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
@@ -20,7 +21,7 @@ try {
     window.requestAnimationFrame = fn => { window.tick = fn }
   }, !!process.env.BASIC)
   await mkdir('.check', { recursive: true })
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   const click = id => page.locator('#' + id).click({ force: true })
   const tap = selector => page.locator(selector).tap({ force: true })

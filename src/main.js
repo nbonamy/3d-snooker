@@ -10,15 +10,21 @@ import { rolling, setMuted, sound, unlock } from './audio.js'
 import { Match } from './match.js'
 import { setupLobby, playerName, updateMatch } from './lobby.js'
 import { Opponent } from './opponent.js'
+import { trackTable } from './analytics.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas'),
   dialog = $('settings')
 // Standalone Vite serves only Snooker, without the shared selector.
 if (location.pathname === '/' || location.pathname === '/index.html') $('backToMenu').href = 'http://127.0.0.1:8787/'
-const modalOpen = () => dialog.open || $('library').open || $('replays').open || $('result').open ||
-  $('lobby').open || $('frameOver').open
+const dialogs = [...document.querySelectorAll('dialog')]
+const modalOpen = () => dialogs.some(d => d.open)
 let saved, match, opponent, offline
+let play = trackTable()
+// Offline dialogs pause the table. An online frame continues behind the menu.
+const syncPause = () => play.setPaused(match?.current ? match.paused : modalOpen())
+const menus = new MutationObserver(syncPause)
+for (const d of dialogs) menus.observe(d, { attributeFilter: ['open'] })
 let frame = new Frame()
 const options = readOptions()
 const view = await makeView(canvas, frame.balls, options.quality)
@@ -200,6 +206,9 @@ function shoot() {
   if (!muted) unlock()
   drag = null
   if (match) return match.shoot(shotInput())
+  // The initial rack and replay links can be viewed without ever playing.
+  if (frame.shot) play.start('challenge')
+  else if (!opponent && !saved) play.start('pass-and-play')
   if (opponent) opponent.power = power.value
   stroke = { start: performance.now() / 1000 }
   update()
@@ -249,6 +258,7 @@ function finish() {
     power.value = opponent.power
   }
   if (frame.shot) {
+    if (frame.shot.final && frame.target.down) play.finish()
     rememberShot(frame)
     $('verdict').textContent = result
     update()
@@ -262,6 +272,7 @@ function finish() {
       return
     }
     if (frame.complete) {
+      play.finish()
       update()
       const metric = frame.spec.reps ? 'Best streak' : 'Best break'
       $('summary').textContent = frame.spec.name + ' · ' + frame.shots + ' shots · ' + metric + ' ' + frame.best
@@ -277,6 +288,7 @@ function finish() {
   }
   centre()
   if (frame.winner !== null) {
+    play.finish()
     openMenu(null, frame.winner)
     return
   }
@@ -322,12 +334,32 @@ $('sound').onclick = () => {
   $('sound').title = muted ? 'Enable sound (M)' : 'Mute sound (M)'
   $('sound').setAttribute('aria-label', $('sound').title)
 }
-// Both kinds of match hold the local visit, including a drill or replay
-// that was already holding a frame.
+function holdTable() {
+  const held = { frame, state: { ...state }, power: power.value }
+  // Reuse the page tracker unless a live attempt needs to stay on hold.
+  if (play.active) {
+    play.setPaused(true)
+    held.play = play
+    play = trackTable()
+  }
+  return held
+}
+function restoreTable(held) {
+  if (held.play) {
+    play.destroy()
+    play = held.play
+  } else play.quit()
+  frame = held.frame
+  Object.assign(state, held.state)
+  power.value = held.power
+  syncPause()
+}
+
+// A match can suspend a drill or replay that was already holding a frame.
 function holdLocal() {
   showPicker(false)
   if (frame.shot) setReplayLink()
-  offline = { frame, saved, state: { ...state }, power: power.value }
+  offline = { ...holdTable(), saved }
   saved = null
 }
 
@@ -341,6 +373,7 @@ function computerFrame(name, starter) {
   }
   frame = new Frame()
   frame.player = starter
+  play.start('computer')
   drag = null
   power.value = opponent.power
   aim(guides ? -.0492 : neutralAim())
@@ -350,6 +383,7 @@ function computerFrame(name, starter) {
 }
 
 function endComputerFrame() {
+  play.finish()
   opponent.stop()
   if (sim) state.mode = previousMode
   rolling(null)
@@ -386,6 +420,7 @@ const lobby = setupLobby({
       aim: applyInput,
       status() {
         if (match?.current) {
+          syncPause()
           if (match.paused) drag = lastAim = null
           update()
         } else if (match) {
@@ -441,11 +476,13 @@ function receivePosition(position, shot) {
   frame = position
   const { result } = match.current
   if (frame.winner !== null) {
+    play.finish()
     dialog.close()
     update()
     if (!$('frameOver').open) $('frameOver').showModal()
     return
   }
+  play.start('online')
   $('frameOver').close()
   if (shot) {
     applyInput(shot)
@@ -479,10 +516,8 @@ function leaveMatch(reason) {
   $('frameOver').close()
   if (offline) {
     rolling(null)
-    frame = offline.frame
+    restoreTable(offline)
     saved = offline.saved
-    Object.assign(state, offline.state)
-    power.value = offline.power
     offline = sim = stroke = drag = null
     if (online) matchLevel(null)
     if (frame.shot) setReplayLink(frame.replay, frame.index)
@@ -516,10 +551,14 @@ $('leaveRoom').onclick = () => opponent ? leaveMatch('computer') : match.leave()
 $('frameOver').oncancel = e => e.preventDefault()
 window.addEventListener('pagehide', () => match?.leave())
 
+function beginPractice() {
+  if (!saved) saved = holdTable()
+  else play.quit()
+}
 function openShot(index, replay = frame.replay) {
   if (match || opponent || sim || stroke || !replay.shots[index]) return
   $('replays').close()
-  if (!saved) saved = { frame, state: { ...state }, power: power.value }
+  if (frame.replay !== replay) beginPractice()
   playPosition(new Replay(replay, index))
 }
 function playPosition(position, retry = false) {
@@ -562,7 +601,8 @@ function drillAim() {
 }
 function startDrill(game) {
   if (frame.shot) setReplayLink()
-  if (!saved) saved = { frame, state: { ...state }, power: power.value }
+  beginPractice()
+  play.start('drill')
   frame = game
   stroke = sim = drag = null
   Object.assign(state, home, { mode: 2 })
@@ -573,9 +613,7 @@ function startDrill(game) {
 }
 function resume() {
   if (frame.shot) setReplayLink()
-  frame = saved.frame
-  Object.assign(state, saved.state)
-  power.value = saved.power
+  restoreTable(saved)
   saved = sim = stroke = drag = null
   update()
   toast('Frame resumed')
@@ -615,6 +653,8 @@ $('restart').onclick = () => {
   if (match) return match.leave()
   if (saved) return resume()
   rolling(null)
+  play.quit()
+  play.start('pass-and-play')
   frame = new Frame()
   stroke = sim = drag = null
   Object.assign(state, home, { angle: guides ? -0.0492 : 0, mode: 0 })

@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import { mixedShots } from './mixed-shots.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -14,7 +15,7 @@ try {
     window.requestAnimationFrame = (fn) => { window.tick = fn }
   })
   await mkdir('.check', { recursive: true })
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   const click = (id) => page.locator('#' + id).click({ force: true })
   const text = (id) => page.innerText('#' + id)
@@ -69,7 +70,12 @@ try {
   }
   assert.equal(await page.isVisible('#result'), true)
   assert.match(await text('summary'), /11 shots.*10/)
+  const drill = { mode: 'drill', multiplayer: false }
+  const plays = () => page.evaluate(() => window.plays.flatMap(p => p.calls))
+  assert.deepEqual((await plays()).filter(c => typeof c === 'object'), Array(6).fill(drill))
+  assert.deepEqual((await plays()).slice(-2), [drill, 'finish'])
   await click('again')
+  assert.deepEqual((await plays()).at(-1), drill)
   assert.equal(await text('progress'), '0 / 10')
   assert.equal(await text('best'), 'Best 10')
   await click('menu')

@@ -71,6 +71,10 @@ Gold marks the ball and pocket. Finish with the centre of the white inside the m
 
 **Continue** plays on from your own leave, even after a miss. **Retry** or **R** restores the position you just played with the same aim, spin and power. Select a shot in the picker or use **[** and **]** to load its filmed layout. The picker saves your best result for each shot in this browser.
 
+## Play statistics
+
+The games site counts plays and active time by mode. A shared table counts once per frame, and online play counts each screen. Browsing a replay stays uncounted until you take a shot. The reports omit initials, room codes, scores and shot details.
+
 ## Run locally
 
 Use Node.js 22.12 or newer.
@@ -97,6 +101,8 @@ In another terminal, run `npx playwright install chromium --only-shell`, then `n
 `npm run test:frames` plays a seeded computer-versus-computer frame at each level. Set `FRAMES` for more frames per level. With the preview running, `npm run test:computer` checks the controls and plays a full frame against Expert. To exercise every opponent and measure decision time in WebKit, run `npx playwright install webkit` and `WEBKIT=1 FULL=1 npm run test:computer`.
 
 With the local games server and preview running, `npm run test:online` plays both seats in separate browser contexts and exercises room links, turn changes, reconnects and rematches. Set `WEBKIT_GUEST=1` to play against a WebKit guest if Playwright WebKit is installed.
+
+Run `npm run test:analytics` to check attempt counts, pauses, resumed frames and offline play. The browser tests intercept analytics requests so test plays stay out of site statistics.
 
 ## Physics references
 

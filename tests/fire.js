@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 
 // Sample the actual drawing buffer, including the area behind the modal.
@@ -9,7 +10,7 @@ try {
   await page.addInitScript(() => {
     window.requestAnimationFrame = (fn) => { window.tick = fn }
   })
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.emulateMedia({ reducedMotion })

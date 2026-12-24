@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { openGame } from './game-page.js'
 import assert from 'node:assert/strict'
 
 // Meter the final Web Audio signal in Chromium, including the mute control.
@@ -30,7 +31,7 @@ try {
       return start.call(this, when, offset, duration)
     }
   })
-  await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
+  await openGame(page)
   await page.waitForSelector('#shoot:enabled')
   await page.locator('#power').fill('70')
   await page.click('#shoot')
