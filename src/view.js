@@ -44,7 +44,10 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
   async function loadRenderer(mode, low = mode === 'basic') {
     const next = engine?.supportsLoadMode || scene?.mode === mode
       ? engine
-      : createEngine(canvas, { mode, resolutionKey: 'snooker.resolution', rendererOptions: { antialias: true } })
+      : createEngine(canvas, {
+        mode, resolutionKey: 'snooker.resolution', resolutionBasis: 'viewport', allowSupersampling: true,
+        rendererOptions: { antialias: true },
+      })
     const materials = low ? {} : rendering.materials
     // Keep the full effects for High and Medium on devices that fall back
     // to basic automatically. Only an explicit Low selection cuts them.
@@ -145,6 +148,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
     camera.updateProjectionMatrix()
     if (canvas.dataset.renderer !== scene.mode) canvas.dataset.renderer = scene.mode
     if (canvas.dataset.quality !== quality) canvas.dataset.quality = quality
+    resolution?.onRender?.()
   }
   function resize() {
     if (engine.setResolution) scene.resize(innerWidth, innerHeight, quality)
@@ -161,7 +165,9 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
   })
   await setQuality(initialQuality)
   const resolution = engine.setResolution && {
-    get mode() { return engine.getResolution().mode },
+    viewport: engine.supportsViewportResolution === true,
+    modes: engine.resolutionModes ?? ['auto', 1, 0.85, 0.7, 0.5],
+    get info() { return engine.getResolution() },
     set(mode) {
       engine.setResolution(mode)
       redraw = true
@@ -298,7 +304,7 @@ export async function makeView(canvas, balls, initialQuality = 'high') {
   }
   function idle(t) {
     if (redraw && lastState) return draw(lastState, t, false)
-    if (fire) return render(t)
+    if (fire || (quality === 'high' && resolution?.info.testing)) return render(t)
     // Let temporal antialiasing settle at a fixed time, then leave the
     // canvas untouched until input or motion changes the table.
     if (idleSamples > 0) {

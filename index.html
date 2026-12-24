@@ -237,8 +237,14 @@
           <p id="effects" aria-live="polite"></p>
         </fieldset>
         <fieldset id="resolutionSetting" hidden>
-          <legend>Resolution</legend>
-          <div class="choices" id="resolution"></div>
+          <legend>Resolution <span id="renderSize"></span></legend>
+          <div id="resolutionRow">
+            <button type="button" id="autoResolution" aria-pressed="true" aria-controls="resolution">Auto</button>
+            <div id="resolutionScale">
+              <input type="range" min="0" step="1" id="resolution" aria-label="Render resolution" />
+              <div id="resolutionTicks" aria-hidden="true"></div>
+            </div>
+          </div>
         </fieldset>
         <button id="doneOptions" class="gold">Done</button>
       </section>

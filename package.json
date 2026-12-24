@@ -27,7 +27,7 @@
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/cormorant-garamond": "^5.3.1",
-    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#9261aec44d8194b4f29482dd68aae277bccafb4b",
+    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#18831589b385773a2b0ad3c2c84a2907cae9b7f7",
     "three": "0.187.0"
   },
   "devDependencies": {

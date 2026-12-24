@@ -11,9 +11,11 @@ Open the game menu with **Esc**. **Controls** lists the shot and camera gestures
 - **Hard** shows the first 50 cm of aim and up to 14 cm after a close contact.
 - **Pro** removes the guides and automatic aim. Practice and Replay still mark their objectives.
 
-For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting and turns off the flames. **Low** simplifies room details and lighting. Both lower settings reduce the maximum resolution and stop redrawing a still table.
+For smoother play, open **Options → Graphics quality**. **High** is the default with animated fire. **Medium** keeps the room lighting and turns off the flames. **Low** simplifies room details and lighting. Both lower settings reduce the Auto resolution budget and stop redrawing a still table.
 
-**Options → Resolution** defaults to **Auto**, which adjusts detail during play to keep the game smooth. Choose **100%**, **85%**, **70%** or **50%** to lock the 3D view to that fraction of the maximum width and height for your screen and graphics quality. Menus stay sharp. You can change either setting mid-frame without affecting the physics or your opponent’s view.
+**Options → Resolution** defaults to **Auto**, which adjusts detail during play to keep the game smooth. On High, the shared engine briefly tests the table on high-density screens and remembers how much detail the device can handle. The menu shows the actual render size.
+
+Drag the slider to lock the resolution. **100%** matches the browser window in CSS pixels. **150%** and **200%** increase detail, with **200%** matching a 2× Retina display. **75%**, **50%** and **25%** reduce the load. The percentage applies to each dimension across all graphics qualities, within device and pixel limits. Menus stay sharp.
 
 Press **Backquote** (below Esc on a US keyboard) to show or hide the frame rate. A still table can read **0 FPS** on Medium and Low. Aim or take a shot to check performance.
 

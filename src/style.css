@@ -524,8 +524,32 @@ dd {
   box-shadow: inset 0 0 0 1px #fff2, 0 2px 6px #0005;
 }
 #quality { grid-template-columns: repeat(3, 1fr) }
-#resolution { grid-template-columns: repeat(5, 1fr) }
-#resolution label { font-variant-numeric: tabular-nums }
+#resolutionSetting legend { width: 100% }
+#renderSize { float: right; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: #cec1ae }
+#resolutionRow { display: flex; align-items: center; gap: 16px }
+#autoResolution {
+  border: 1px solid #fff2;
+  background: #fff1;
+  color: #c6bbab;
+  font-size: 13px;
+  font-weight: 750;
+  border-radius: 9px;
+  width: 60px;
+  height: 44px;
+}
+#autoResolution[aria-pressed=true] { color: #ffda9f; border-color: var(--gold); background: #edc48718 }
+#resolutionScale { flex: 1; position: relative; min-width: 0; margin: 0 7px }
+#resolution { height: 44px; margin: 0; padding: 0 0 18px; background-position: center 11px; touch-action: pan-y }
+#resolution::-webkit-slider-thumb { width: 16px; height: 16px }
+#resolution:focus-visible { outline: none; filter: drop-shadow(0 0 4px #edc48799) }
+#resolutionTicks { position: absolute; inset: 25px 8px 0; pointer-events: none; font-variant-numeric: tabular-nums }
+#resolutionTicks span { position: absolute; transform: translateX(-50%); font-size: 11px; color: #c6bbab }
+#resolutionTicks .selected { color: #ffda9f; font-weight: 800 }
+@media (max-width: 380px), (max-width: 680px) and (max-height: 550px) {
+  #autoResolution { width: 48px }
+  #resolutionRow { gap: 8px }
+  #resolutionTicks span { font-size: 10px }
+}
 #assistance, #effects { font-size: 13px; margin: 8px 0 0 }
 #options legend, #computerSetup legend { margin-top: 0 }
 #opponents { grid-template-columns: 1fr; gap: 9px }
@@ -629,7 +653,6 @@ canvas.spectating { cursor: grab }
   #shotPreview { display: block }
   #options { grid-template-columns: 40% 1fr; align-items: center; row-gap: 8px }
   #options:has(#resolutionSetting:not([hidden])) { grid-template-columns: 1fr 1fr; align-items: start }
-  #resolution { gap: 4px }
   #options fieldset { margin: 0; grid-column: 2 }
   #options #graphics { grid-column: 1; grid-row: 2 }
   #options .gold { grid-column: 1 / -1; margin: 0; height: 44px }

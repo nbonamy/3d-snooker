@@ -20,6 +20,52 @@ const cloths = {
 }
 const label = key => key[0].toUpperCase() + key.slice(1)
 
+function setupResolution(resolution) {
+  const slider = $('resolution'), auto = $('autoResolution'), ticks = $('resolutionTicks')
+  const size = $('renderSize'), dialog = $('settings'), options = $('options')
+  const scales = resolution.modes.filter(n => typeof n === 'number').sort((a, b) => a - b)
+  slider.max = scales.length - 1
+  const position = index => index / slider.max * 100 + '%'
+  scales.forEach((value, i) => {
+    const tick = document.createElement('span')
+    tick.textContent = value * 100 + '%'
+    tick.style.left = position(i)
+    ticks.append(tick)
+  })
+
+  function refresh() {
+    if (!dialog.open || options.hidden) return
+    const { mode, width, height, outputWidth, limited, testing } = resolution.info
+    const automatic = mode === 'auto'
+    const actual = width / (resolution.viewport ? innerWidth : outputWidth)
+    const scale = automatic ? actual : mode
+    const percent = Math.round(100 * scale) + '%'
+    const value = automatic ? 'Auto, ' + percent : percent
+    const prefix = limited ? 'Capped · ' : automatic ? percent + ' · ' : ''
+    const text = testing ? 'Measuring…' : prefix + width + ' × ' + height
+    if (size.textContent === text && slider.getAttribute('aria-valuetext') === value) return
+    // Auto can settle between two fixed stops.
+    const index = scales.reduce((best, n, i) => Math.abs(n - scale) < Math.abs(scales[best] - scale) ? i : best, 0)
+    size.textContent = text
+    auto.ariaPressed = String(automatic)
+    slider.value = index
+    slider.style.setProperty('--progress', position(index))
+    slider.setAttribute('aria-valuetext', value)
+    for (const tick of ticks.children) tick.classList.toggle('selected', !automatic && tick === ticks.children[index])
+  }
+  function select(mode) {
+    resolution.set(mode)
+    refresh()
+  }
+  const lock = () => select(scales[slider.valueAsNumber])
+  auto.onclick = () => resolution.info.mode === 'auto' ? lock() : select('auto')
+  slider.oninput = lock
+  // Tapping the current stop can send neither an input nor a click on touch.
+  slider.onpointerup = e => { if (e.button === 0 && resolution.info.mode === 'auto') lock() }
+  resolution.onRender = refresh
+  $('resolutionSetting').hidden = false
+}
+
 const key = 'snooker.options'
 export function readOptions() {
   let settings
@@ -50,6 +96,7 @@ export function setupMenu(settings, onChange, resolution) {
   }
   $('menuOptions').onclick = () => {
     section('options', 'Options')
+    resolution?.onRender()
     $('options').querySelector(':checked:enabled').focus({ preventScroll: true })
   }
   $('menuComputer').onclick = () => {
@@ -78,17 +125,14 @@ export function setupMenu(settings, onChange, resolution) {
       radio.value = name
       radio.checked = name === selected
       if (id === 'cloth') row.style.setProperty('--swatch', cloths[name][1])
-      row.append(radio, typeof name === 'number' ? name * 100 + '%' : label(name))
+      row.append(radio, label(name))
       $(id).append(row)
     }
   }
   choices('difficulty', Object.keys(levels))
   choices('cloth', Object.keys(cloths))
   choices('quality', Object.keys(graphics))
-  if (resolution) {
-    choices('resolution', ['auto', 1, 0.85, 0.7, 0.5], resolution.mode)
-    $('resolutionSetting').hidden = false
-  }
+  if (resolution) setupResolution(resolution)
   const difficultyField = $('difficulty').closest('fieldset')
   const level = () => $('difficulty').querySelector(':checked').value
   let personalLevel = level()
@@ -109,10 +153,7 @@ export function setupMenu(settings, onChange, resolution) {
   }
   apply()
   $('options').onchange = ({ target }) => {
-    if (target.name === 'resolution') {
-      resolution.set(target.value === 'auto' ? 'auto' : Number(target.value))
-      return
-    }
+    if (target === $('resolution')) return
     const prefs = apply()
     if (!difficultyField.disabled) personalLevel = prefs.difficulty
     else prefs.difficulty = personalLevel

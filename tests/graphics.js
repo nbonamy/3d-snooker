@@ -31,6 +31,8 @@ try {
       }
     }
     let time = 0
+    // Keep the engine's frame clock in step with the simulated animation frames.
+    Object.defineProperty(DocumentTimeline.prototype, 'currentTime', { get: () => time })
     window.requestAnimationFrame = fn => { window.tick = fn }
     window.framesDrawn = (count, step = 17) => {
       const start = window.draws
@@ -59,20 +61,46 @@ try {
   }
   await page.goto(process.env.SITE ?? 'http://127.0.0.1:4298/')
   await page.waitForSelector('#shoot:enabled')
-  await draw(10)
+  await draw(32)
   await open()
   assert.equal(await page.locator('#quality input:checked').count(), 1, 'Missing graphics quality setting')
   assert.ok(await page.isChecked('[name=quality][value=high]'))
   assert.ok(await page.isVisible('#resolutionSetting'), 'Missing resolution controls')
-  assert.deepEqual(await page.locator('#resolution label').allTextContents(), ['Auto', '100%', '85%', '70%', '50%'])
-  assert.ok(await page.isChecked('[name=resolution][value=auto]'))
+  const slider = page.getByRole('slider', { name: 'Render resolution' })
+  const auto = page.locator('#autoResolution')
+  assert.ok(await slider.isVisible(), 'Missing resolution slider')
+  const viewport = await slider.getAttribute('max') === '5'
+  if (process.env.VIEWPORT) assert.ok(viewport, 'Expected the viewport resolution API')
+  const fixed = viewport ? [0.25, 0.5, 0.75, 1, 1.5, 2] : [0.5, 0.7, 0.85, 1]
+  assert.deepEqual(await page.locator('#resolutionTicks span').allTextContents(), fixed.map(n => n * 100 + '%'))
+  assert.equal(await auto.getAttribute('aria-pressed'), 'true')
+  const slide = async value => {
+    const box = await slider.boundingBox()
+    const offset = fixed.indexOf(value) / (fixed.length - 1)
+    await slider.tap({ position: { x: 8 + (box.width - 16) * offset, y: 13 } })
+    assert.equal(await slider.getAttribute('aria-valuetext'), value * 100 + '%')
+    assert.equal(await auto.getAttribute('aria-pressed'), 'false')
+  }
+  const highScale = dpr >= 2 ? 2 : dpr >= 1.5 ? 1.5 : 1
+  const savedResolution = () => page.evaluate(() => [
+    localStorage.getItem('snooker.resolution'), localStorage.getItem('snooker.resolution.autoCeiling'),
+  ])
+  if (viewport) {
+    assert.deepEqual(await savedResolution(), [null, highScale === 1 ? null : String(highScale)])
+    assert.equal(await page.textContent('#renderSize'), highScale * 100 + '% · ' + 1440 * highScale + ' × ' + 900 * highScale)
+  }
   await capture('options')
+  // Touching the current thumb should lock the same scale without a drag.
+  await slide(viewport ? highScale : 1)
+  await auto.tap()
+  await draw(1)
+  assert.equal((await savedResolution())[0], 'auto')
   await click('doneOptions')
   const high = await dimensions()
-  // At this aspect ratio the pixel budgets cap High and Medium before
-  // their density limits. Neither should exceed the browser's own scale.
+  // The controlled clock sustains 60 Hz. High Auto can use the full
+  // density on the viewport engine. Other Auto profiles retain budgets.
   const atMost = (w, h) => [Math.min(w, Math.floor(1440 * dpr)), Math.min(h, Math.floor(900 * dpr))]
-  assert.deepEqual(high.slice(0, 2), atMost(1939, 1211))
+  assert.deepEqual(high.slice(0, 2), viewport ? [1440 * highScale, 900 * highScale] : atMost(1939, 1211))
   const passes = { high: await draw(1) }
   assert.ok(passes.high > 0)
   assert.ok(requests.some(url => url.includes('/flames')))
@@ -81,7 +109,7 @@ try {
   await open()
   await pick('medium')
   const medium = await dimensions()
-  assert.deepEqual(medium.slice(0, 2), atMost(1788, 1118))
+  assert.deepEqual(medium.slice(0, 2), viewport ? [1440, 900] : atMost(1788, 1118))
   assert.equal(medium[2], high[2])
   assert.equal(await draw(60), 0, 'Medium still redraws an idle table')
   await capture('medium')
@@ -211,16 +239,22 @@ try {
     assert.equal(await draw(30), 0)
     await open()
     if (preset === 'low') {
-      for (const value of ['1', '0.85', '0.7', '0.5']) {
-        await page.locator('[name=resolution][value="' + value + '"]').tap({ force: true })
+      for (const value of viewport ? [2, 1.5, 1, 0.75, 0.25, 0.5] : [1, 0.85, 0.7, 0.5]) {
+        await slide(value)
         assert.ok(await draw(1) > 0, 'Resolution must redraw the paused table')
         assert.equal(await draw(10), 0, 'Low must return to idle after a resolution change')
-        assert.equal(await page.evaluate(() => localStorage.getItem('snooker.resolution')), value)
+        assert.equal((await savedResolution())[0], String(value))
+        if (viewport) {
+          const target = [1440 * value, 900 * value]
+          assert.deepEqual((await dimensions()).slice(0, 2), target)
+          assert.equal(await page.textContent('#renderSize'), target.join(' × '))
+        }
       }
     } else {
       // The last choice survives a renderer switch and reload.
-      assert.ok(await page.isChecked('[name=resolution][value="0.5"]'))
-      await click('resolution [value=auto]')
+      assert.equal(await slider.getAttribute('aria-valuetext'), '50%')
+      await auto.tap()
+      assert.equal(await auto.getAttribute('aria-pressed'), 'true')
       assert.ok(await draw(1) > 0)
     }
     assert.ok(await page.isChecked('[name=quality][value=' + preset + ']'))
@@ -249,16 +283,49 @@ try {
   assert.equal(await draw(30), 0, 'Late fire download restarted the idle renderer')
   for (const [width, height] of [[320, 568], [375, 667], [568, 320], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height })
-    const fits = await page.locator('#settings').evaluate(el =>
-      el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)
+    if (viewport) {
+      await page.waitForFunction(() => document.querySelector('canvas').width === innerWidth, null, { polling: 20 })
+      await draw(1)
+      assert.equal(await page.textContent('#renderSize'), '100% · ' + width + ' × ' + height)
+    }
+    const fits = await page.locator('#settings').evaluate(el => {
+      const ticks = [...el.querySelectorAll('#resolutionTicks span')].map(t => t.getBoundingClientRect())
+      return el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
+        ticks.every((rect, i) => !i || rect.left >= ticks[i - 1].right)
+    })
     assert.ok(fits, 'Options clipped at ' + width + '×' + height)
     if (width === 390 || width === 844) await capture(width === 390 ? 'phone' : 'landscape')
   }
   await pick('high')
   // A phone-sized viewport fits the full browser density up to 2×.
-  const scale = Math.min(dpr, 2)
+  const scale = viewport ? highScale : Math.min(dpr, 2)
   assert.deepEqual((await dimensions()).slice(0, 2), [Math.floor(844 * scale), Math.floor(390 * scale)])
   await capture('high')
+  if (viewport && dpr >= 1.5) {
+    // A player's manual setting must win even during first-run calibration.
+    await page.evaluate(() => {
+      localStorage.removeItem('snooker.resolution')
+      localStorage.removeItem('snooker.resolution.autoCeiling')
+    })
+    await page.reload()
+    await page.waitForSelector('#shoot:enabled')
+    await draw(3)
+    await open()
+    assert.equal(await page.textContent('#renderSize'), 'Measuring…')
+    await slide(1.5)
+    await draw(36)
+    assert.deepEqual(await savedResolution(), ['1.5', null])
+    assert.deepEqual((await dimensions()).slice(0, 2), [1266, 585])
+    await slider.press('ArrowRight')
+    await draw(1)
+    assert.deepEqual((await dimensions()).slice(0, 2), [1688, 780])
+    await page.reload()
+    await page.waitForSelector('#shoot:enabled')
+    await draw(1)
+    await open()
+    assert.equal(await slider.getAttribute('aria-valuetext'), '200%')
+    assert.deepEqual((await dimensions()).slice(0, 2), [1688, 780])
+  }
   assert.deepEqual(errors, [])
   console.log('Graphics levels, idle rendering, asset loading, scoring, touch and persistence passed')
 } finally {
