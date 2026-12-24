@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id)
 const levels = {
   easy: 'Full paths. Amber dots mark where balls stop.',
-  club: 'Full aim line and shorter paths after contact.',
+  club: 'Full aim line. Shorter target line on long shots.',
   hard: 'Short guides for close shots only.',
   pro: 'No guides or automatic aim.',
 }
@@ -145,9 +145,9 @@ export function setupMenu(settings, onChange, resolution) {
     $('assistance').textContent = levels[difficulty] + (difficultyField.disabled ? ' Set by the host.' : '')
     $('shotPreview').style.backgroundColor = cloths[cloth][1]
     $('sampleGuides').style.display = difficulty === 'pro' ? 'none' : ''
-    const length = { easy: 100, club: 45, hard: 18 }[difficulty] ?? 0
-    for (const path of ['sampleTarget', 'sampleWhite'])
-      $(path).setAttribute('stroke-dasharray', length + ' 100')
+    const [white, target] = { easy: [100, 100], club: [45, 35], hard: [18, 18] }[difficulty] ?? [0, 0]
+    $('sampleWhite').setAttribute('stroke-dasharray', white + ' 100')
+    $('sampleTarget').setAttribute('stroke-dasharray', target + ' 100')
     onChange(difficulty, cloths[cloth][0], quality)
     return { difficulty, cloth, quality }
   }

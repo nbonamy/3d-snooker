@@ -7,7 +7,7 @@ Click the cloth to aim. Shift-drag or use the arrow keys to make fine adjustment
 Open the game menu with **Esc**. **Controls** lists the shot and camera gestures. **Options** previews the cloth colour and aiming guides, and saves your choices in this browser.
 
 - **Easy** shows both paths to the next cushion, pocket or ball. If a ball stops first, the line ends at an amber dot. Adjust power to see where each ball would stop.
-- **Club** is the default. It shows the full aim line and up to 40 cm after contact.
+- **Club** is the default. It shows the full aim line and up to 40 cm of the white’s path after contact. The target ball’s guide shortens as the white travels farther before impact, from 20 cm at 1 m to 10 cm at 3 m.
 - **Hard** shows the first 50 cm of aim and up to 14 cm after a close contact.
 - **Pro** removes the guides and automatic aim. Practice and Replay still mark their objectives.
 

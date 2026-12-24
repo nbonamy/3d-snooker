@@ -302,7 +302,7 @@ export class Simulation {
 // Guide limits in metres, independent of shot speed and scoring.
 export const guideLengths = {
   easy: { incoming: Infinity, outgoing: Infinity },
-  club: { incoming: Infinity, outgoing: 0.4 },
+  club: { incoming: Infinity, outgoing: 0.4, targetHalfDistance: 1 },
   hard: { incoming: 0.5, outgoing: 0.14 },
   pro: null,
 }
@@ -372,8 +372,12 @@ export function preview(frame, angle, speed, tip, limits, rebounds = 0) {
         line.legal = frame.on === null ? hit.value > 1 : hit.value === frame.on
         if (limits) {
           const blockers = objects.filter(b => b !== hit && !b.down)
+          // Measure to the white's centre at contact, including on thin cuts.
+          const targetLimit = limits.targetHalfDistance
+            ? limits.outgoing / (1 + Math.hypot(line.x - cue.x, line.z - cue.z) / limits.targetHalfDistance)
+            : limits.outgoing
           line.white = outgoing(p, line, blockers, limits.outgoing)
-          line.target = outgoing(q, hit, blockers, limits.outgoing)
+          line.target = outgoing(q, hit, blockers, targetLimit)
         }
         return line
       }

@@ -35,6 +35,31 @@ test('both outgoing guides shorten by level without disturbing the live shot', (
   assert.deepEqual(balls, original)
 })
 
+test('Club shortens the target line with cue travel, independently of power', () => {
+  for (const [travel, limit] of [[0.25, 0.32], [1, 0.2], [2, 0.4 / 3], [3, 0.1]]) {
+    const balls = [ball(0, 0, 1.65), ball(1, 0, 1.65 - travel - D)]
+    for (const speed of [2, 6]) {
+      const guide = preview({ balls, on: 1 }, 0, speed, tip, guideLengths.club)
+      assert.equal(guide.hit, balls[1])
+      assert.ok(Math.abs(pathLength(guide.target) - limit) < 1e-6, 'cue travel ' + travel)
+      assert.equal(guide.target.at(-1).stopped, false)
+    }
+  }
+})
+
+test('Club measures a cut to contact, keeping the white path and true stop markers', () => {
+  // The white reaches the ghost ball at the origin after travelling one metre.
+  const x = 0.032
+  const balls = [ball(0, 0, 1), ball(1, x, -Math.sqrt(D * D - x * x))]
+  const shot = (speed, level) => preview({ balls, on: 1 }, 0, speed, tip, level)
+  const guide = shot(3, guideLengths.club)
+  assert.ok(Math.abs(pathLength(guide.target) - 0.2) < 1e-6)
+  assert.ok(Math.abs(pathLength(guide.white) - 0.4) < 0.001)
+  const soft = shot(0.8, guideLengths.club)
+  assert.ok(soft.target.at(-1).stopped)
+  assert.deepEqual(soft.target, shot(0.8, guideLengths.easy).target)
+})
+
 test('short guide gives no distant contact, foul or stopping information', () => {
   const balls = [ball(0, 0, 1), ball(2, 0, 0)]
   const line = preview({ balls, on: 1 }, 0, 3, tip, guideLengths.hard)
